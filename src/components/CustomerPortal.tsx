@@ -32,7 +32,11 @@ import {
   CreditCard,
   Banknote,
   Building2,
+  Menu,
+  Pencil,
 } from 'lucide-react';
+import {AppLogo} from './AppLogo';
+import {SideDrawer, type DrawerMenuItem} from './SideDrawer';
 import type {
   AppNotification,
   Booking,
@@ -132,6 +136,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'app' : 'website',
   );
   const [tab, setTab] = useState<CustomerTab>('Home');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [bookingCategory, setBookingCategory] = useState<BookingCategory>('Outstation');
   const [airportDirection, setAirportDirection] = useState<'Pickup' | 'Drop'>('Drop');
   const [selectedPackageId, setSelectedPackageId] = useState<string>(
@@ -203,20 +208,25 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
   });
   const [oSubmitting, setOSubmitting] = useState(false);
 
-  // Customer Settings state
+  // Customer Settings / Profile Edit state
   const [sName, setSName] = useState(customer.name);
   const [sPhone, setSPhone] = useState(customer.phone);
   const [sEmail, setSEmail] = useState(customer.email);
+  const [sPhotoUrl, setSPhotoUrl] = useState(customer.photoUrl || '');
   const [sDefaultPickup, setSDefaultPickup] = useState(customer.defaultPickup || 'Sivakasi');
   const [sEmergencyName, setSEmergencyName] = useState(customer.emergencyContactName || '');
   const [sEmergencyPhone, setSEmergencyPhone] = useState(customer.emergencyContactPhone || '');
   const [sAutoShare, setSAutoShare] = useState(customer.autoShareLocation ?? true);
+  const [sNewPassword, setSNewPassword] = useState('');
+  const [editingProfile, setEditingProfile] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     setSName(customer.name);
     setSPhone(customer.phone);
     setSEmail(customer.email);
+    setSPhotoUrl(customer.photoUrl || '');
     setSDefaultPickup(customer.defaultPickup || 'Sivakasi');
     setSEmergencyName(customer.emergencyContactName || '');
     setSEmergencyPhone(customer.emergencyContactPhone || '');
@@ -572,9 +582,22 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
     }
   };
 
+  const handleCustomerPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 480, 0.85);
+      setSPhotoUrl(dataUrl);
+      setProfileError(null);
+    } catch {
+      setProfileError('Could not process profile photo. Please try another image.');
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSettings(true);
+    setProfileError(null);
     try {
       const result = await runOrQueueMutation({
         url: `/api/customers/${customer.id}`,
@@ -583,24 +606,30 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
           name: sName,
           phone: sPhone,
           email: sEmail,
+          photoUrl: sPhotoUrl,
           defaultPickup: sDefaultPickup,
           emergencyContactName: sEmergencyName,
           emergencyContactPhone: sEmergencyPhone,
           autoShareLocation: sAutoShare,
+          password: sNewPassword.trim() || undefined,
         },
-        label: 'Update customer settings',
+        label: 'Update customer profile',
         role: 'Customer',
         optimisticKind: 'update-customer',
         meta: {customerId: customer.id},
       });
-      if (result.ok) {
-        await onRefresh();
-        showToast(
-          result.offlineQueued
-            ? 'Customer settings saved offline — will auto-sync when online.'
-            : 'Customer settings saved.',
-        );
+      if (!result.ok) {
+        setProfileError(result.error || 'Could not update profile.');
+        return;
       }
+      setSNewPassword('');
+      setEditingProfile(false);
+      await onRefresh();
+      showToast(
+        result.offlineQueued
+          ? 'Profile changes saved offline — will auto-sync when online.'
+          : 'Profile updated successfully.',
+      );
     } finally {
       setSavingSettings(false);
     }
@@ -1924,37 +1953,239 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
     </form>
   );
 
-  const renderProfileView = () => (
+  const renderProfileView = (wide = false) => (
     <div className="space-y-4 max-w-2xl">
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 flex items-center gap-3">
-        <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center font-display font-bold text-lg text-[var(--tg-accent)]"
-          style={{backgroundColor: 'var(--tg-accent-soft)'}}
-        >
-          {customer.name.charAt(0)}
-        </div>
+        {customer.photoUrl ? (
+          <img
+            src={customer.photoUrl}
+            alt={customer.name}
+            className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0"
+          />
+        ) : (
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center font-display font-bold text-xl text-[var(--tg-accent)] shrink-0"
+            style={{backgroundColor: 'var(--tg-accent-soft)'}}
+          >
+            {customer.name.charAt(0)}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-bold text-[#111B2B] truncate">
             {customer.name}
           </h4>
-          <p className="text-xs text-[#64748B] truncate">
-            {customer.phone} · {customer.email}
+          <p className="text-xs text-[#64748B] truncate font-mono">
+            {customer.phone}
           </p>
+          <p className="text-[11px] text-[#64748B] truncate">{customer.email}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!editingProfile) {
+              setSName(customer.name);
+              setSPhone(customer.phone);
+              setSEmail(customer.email);
+              setSPhotoUrl(customer.photoUrl || '');
+              setSDefaultPickup(customer.defaultPickup || 'Sivakasi');
+              setSEmergencyName(customer.emergencyContactName || '');
+              setSEmergencyPhone(customer.emergencyContactPhone || '');
+              setSAutoShare(customer.autoShareLocation ?? true);
+              setSNewPassword('');
+              setProfileError(null);
+            }
+            setEditingProfile((prev) => !prev);
+          }}
+          className="h-9 px-3 rounded-xl bg-[var(--tg-accent-soft)] hover:bg-[var(--tg-accent)] hover:text-white text-[var(--tg-accent)] text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+        >
+          {editingProfile ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+          <span>{editingProfile ? 'Cancel' : 'Edit Profile'}</span>
+        </button>
       </div>
 
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-2 text-xs">
-        <h4 className="font-bold text-[#111B2B]">Company Helpline</h4>
-        <p className="text-[#475569]">
-          {settings.companyName} Support:{' '}
-          <span className="font-mono font-semibold">{settings.supportPhone}</span>
-        </p>
-        {customer.emergencyContactName && (
-          <p className="text-[#475569]">
-            Emergency Contact: {customer.emergencyContactName} ({customer.emergencyContactPhone})
-          </p>
-        )}
-      </div>
+      {editingProfile ? (
+        <form
+          onSubmit={handleSaveSettings}
+          className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3.5"
+        >
+          <h4 className="font-display text-sm font-bold text-[#111B2B]">
+            Edit Customer Profile
+          </h4>
+
+          {/* Photo upload */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+              {sPhotoUrl ? (
+                <img
+                  src={sPhotoUrl}
+                  alt="Profile preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Camera className="w-5 h-5 text-slate-400" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0 space-y-1">
+              <p className="text-xs font-semibold text-[#111B2B]">Profile Photo</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="px-2.5 py-1.5 rounded-lg bg-[var(--tg-accent)] text-white text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                  <Camera className="w-3 h-3" />
+                  <span>{sPhotoUrl ? 'Change' : 'Upload'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCustomerPhotoChange}
+                    className="hidden"
+                  />
+                </label>
+                {sPhotoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setSPhotoUrl('')}
+                    className="text-[11px] font-semibold text-[#DC2626] cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={sName}
+                onChange={(e) => setSName(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#111B2B]"
+              />
+            </div>
+
+            <div className={wide ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' : 'space-y-2.5'}>
+              <div>
+                <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                  Mobile Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={sPhone}
+                  onChange={(e) => setSPhone(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-[#111B2B]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                  Default Pickup City
+                </label>
+                <input
+                  type="text"
+                  value={sDefaultPickup}
+                  onChange={(e) => setSDefaultPickup(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#111B2B]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={sEmail}
+                onChange={(e) => setSEmail(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#111B2B]"
+              />
+            </div>
+
+            <div className={wide ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100' : 'space-y-2.5 pt-2 border-t border-slate-100'}>
+              <div>
+                <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                  Emergency Contact Name
+                </label>
+                <input
+                  type="text"
+                  value={sEmergencyName}
+                  onChange={(e) => setSEmergencyName(e.target.value)}
+                  placeholder="Family member"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                  Emergency Phone
+                </label>
+                <input
+                  type="tel"
+                  value={sEmergencyPhone}
+                  onChange={(e) => setSEmergencyPhone(e.target.value)}
+                  placeholder="+91 98..."
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                New Password (Optional)
+              </label>
+              <input
+                type="password"
+                value={sNewPassword}
+                onChange={(e) => setSNewPassword(e.target.value)}
+                placeholder="Leave blank to keep current"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+              />
+            </div>
+          </div>
+
+          {profileError && <p className="text-xs text-[#DC2626]">{profileError}</p>}
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setEditingProfile(false)}
+              className="flex-1 h-10 rounded-xl bg-slate-100 text-xs font-semibold text-[#475569] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="flex-1 h-10 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{savingSettings ? 'Saving...' : 'Save Changes'}</span>
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-2 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-[#64748B]">Customer ID</span>
+            <span className="font-mono font-semibold text-[#111B2B]">{customer.id}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-[#64748B]">Default Pickup</span>
+            <span className="font-semibold text-[#111B2B]">
+              {customer.defaultPickup || 'Not set'}
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-[#64748B]">Emergency Contact</span>
+            <span className="font-semibold text-[#111B2B] text-right">
+              {customer.emergencyContactName
+                ? `${customer.emergencyContactName} (${customer.emergencyContactPhone || '—'})`
+                : 'Not set'}
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3">
         <h4 className="text-xs font-bold text-[#111B2B]">Recent Notifications</h4>
@@ -1985,7 +2216,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -2039,30 +2270,61 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
         <MonitorStandFrame
           brandLabel={settings.companyName}
           pageUrl={`https://${settings.companyName.toLowerCase().replace(/\s+/g, '')}.app/${tab.toLowerCase()}`}
+          overlay={
+            <SideDrawer
+              open={drawerOpen}
+              onClose={() => setDrawerOpen(false)}
+              title={settings.companyName}
+              subtitle={customer.name}
+              items={
+                [
+                  {id: 'Home', label: 'Home', icon: Home},
+                  {id: 'Fleet', label: 'Fleet Vehicles', icon: Car, count: vehicles.length},
+                  {id: 'Book', label: 'Book a Ride', icon: MapPin},
+                  {id: 'RentOut', label: 'Rent Out Vehicle', icon: Building2},
+                  {id: 'Bookings', label: 'My Trips', icon: ReceiptText, count: myBookings.length},
+                  {id: 'Track', label: 'Live Track', icon: Navigation},
+                  {id: 'Settings', label: 'Settings', icon: Settings},
+                  {id: 'Profile', label: 'Profile', icon: UserCircle2},
+                ] satisfies DrawerMenuItem[]
+              }
+              activeId={tab}
+              onSelect={(id) => setTab(id as CustomerTab)}
+              onSignOut={onSignOut}
+            />
+          }
         >
           <div className="space-y-5 min-h-full flex flex-col justify-between">
             <div className="space-y-5">
-              {/* Website 3-Zone Top Bar */}
-              <div className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => setTab('Home')}
-                  className="font-display text-sm font-extrabold tracking-tight text-[var(--tg-primary)] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {settings.companyName}
-                </button>
+              {/* Clean Website Header — Menu Drawer + Enlarged Logo + 5 concise links (no overflow scroll) */}
+              <div className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    aria-label="Open menu"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[#0F172A] flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('Home')}
+                    className="flex items-center gap-2.5 font-display text-base font-extrabold tracking-tight text-[var(--tg-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <AppLogo size="sm" />
+                    <span>{settings.companyName}</span>
+                  </button>
+                </div>
 
-                <nav className="flex items-center gap-4 sm:gap-5 overflow-x-auto">
+                <nav className="hidden md:flex items-center gap-5">
                   {(
                     [
                       {id: 'Home', label: 'Home'},
                       {id: 'Fleet', label: 'Fleet'},
                       {id: 'Book', label: 'Book Ride'},
-                      {id: 'RentOut', label: 'Rent Out'},
                       {id: 'Bookings', label: `Trips (${myBookings.length})`},
                       {id: 'Track', label: 'Live Track'},
-                      {id: 'Settings', label: 'Settings'},
-                      {id: 'Profile', label: 'Profile'},
                     ] as const
                   ).map((item) => (
                     <button
@@ -2084,7 +2346,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSosModal(true)}
-                    className="h-8 px-2.5 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-3 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>SOS</span>
@@ -2092,7 +2354,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTab('Book')}
-                    className="h-8 px-3.5 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     Book Now
                   </button>
@@ -2592,29 +2854,57 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
               {tab === 'Bookings' && renderBookingsGrid(true)}
               {tab === 'Track' && renderTrackView(true)}
               {tab === 'Settings' && renderSettingsView(true)}
-              {tab === 'Profile' && renderProfileView()}
+              {tab === 'Profile' && renderProfileView(true)}
             </div>
-
-            <footer className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
-              <span>{settings.companyName} · Customer Web Portal</span>
-              <span className="flex items-center gap-2">
-                <PhoneCall className="w-3.5 h-3.5" />
-                <span>Helpline: {settings.supportPhone} · {settings.supportEmail}</span>
-              </span>
-            </footer>
           </div>
         </MonitorStandFrame>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-6 items-start">
-          {/* LEFT: Customer Mobile App Frame on Mobile Stand */}
-          <MobileStandFrame deviceLabel="Customer App">
+        <div className="grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-8 items-start">
+          {/* LEFT: Customer Mobile App inside clean phone frame (no stand) */}
+          <MobileStandFrame
+            deviceLabel="Customer Mobile App"
+            overlay={
+              <SideDrawer
+                open={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                title={settings.companyName}
+                subtitle={customer.name}
+                items={
+                  [
+                    {id: 'Home', label: 'Book a Ride', icon: Home},
+                    {id: 'RentOut', label: 'Rent Out Vehicle', icon: Building2},
+                    {id: 'Bookings', label: 'My Trips', icon: ReceiptText, count: myBookings.length},
+                    {id: 'Track', label: 'Live Track', icon: Navigation},
+                    {id: 'Settings', label: 'Settings', icon: Settings},
+                    {id: 'Profile', label: 'Profile', icon: UserCircle2},
+                  ] satisfies DrawerMenuItem[]
+                }
+                activeId={tab}
+                onSelect={(id) => setTab(id as CustomerTab)}
+                onSignOut={onSignOut}
+              />
+            }
+          >
             <div className="flex flex-col flex-1 min-h-0">
-            <div className="bg-white px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between shrink-0">
-              <div>
-                <p className="text-[11px] font-medium text-[#64748B]">Customer Mobile App</p>
-                <h2 className="font-display text-base font-bold text-[#111B2B]">
-                  Hello, {customer.name.split(' ')[0]}
-                </h2>
+            <div className="bg-white px-3 py-2.5 min-h-[66px] border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open menu"
+                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[#0F172A] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <AppLogo size="xs" />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-[#64748B] truncate leading-tight">
+                    {settings.companyName} App
+                  </p>
+                  <h2 className="font-display text-sm font-bold text-[#111B2B] truncate leading-tight">
+                    Hi, {customer.name.split(' ')[0]}
+                  </h2>
+                </div>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -2641,7 +2931,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   <div className="relative rounded-2xl overflow-hidden bg-[var(--tg-primary)] text-white h-40">
                     <img
                       src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
-                      alt="TravelsGo touring SUV on scenic highway"
+                      alt={`${settings.companyName} touring SUV on scenic highway`}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover opacity-80"
                     />
@@ -2669,17 +2959,16 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
               {tab === 'Bookings' && renderBookingsGrid(false)}
               {tab === 'Track' && renderTrackView(false)}
               {tab === 'Settings' && renderSettingsView(false)}
-              {tab === 'Profile' && renderProfileView()}
+              {tab === 'Profile' && renderProfileView(false)}
             </div>
 
-            <nav className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 grid grid-cols-6 h-16 shrink-0">
+            <nav className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 grid grid-cols-5 h-16 shrink-0">
               {(
                 [
                   {id: 'Home', icon: Home, label: 'Book'},
                   {id: 'RentOut', icon: Building2, label: 'Rent Out'},
                   {id: 'Bookings', icon: ReceiptText, label: 'Trips'},
                   {id: 'Track', icon: Navigation, label: 'Track'},
-                  {id: 'Settings', icon: Settings, label: 'Settings'},
                   {id: 'Profile', icon: UserCircle2, label: 'Profile'},
                 ] as const
               ).map((item) => {
@@ -2697,11 +2986,11 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0 w-7 h-0.5 rounded-b-full bg-[var(--tg-accent)]"
+                        className="absolute top-0 w-8 h-0.5 rounded-b-full bg-[var(--tg-accent)]"
                       />
                     )}
-                    <Icon className="w-4 h-4" />
-                    <span className="text-[9px] font-semibold tracking-tight">{item.label}</span>
+                    <Icon className="w-[18px] h-[18px]" />
+                    <span className="text-[10px] font-semibold tracking-tight">{item.label}</span>
                   </button>
                 );
               })}

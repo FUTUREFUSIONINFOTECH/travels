@@ -21,8 +21,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'TravelsGo — Fleet & Trip Operations',
-          short_name: 'TravelsGo',
+          name: 'FFIT CAB — Future Fusion Info Tech',
+          short_name: 'FFIT CAB',
           description:
             'Book rides with instant fare calculation, verify driver OTPs, track live journeys, and manage fleet operations.',
           theme_color: '#14233C',

@@ -19,6 +19,7 @@ interface CustomerRecord {
   phone: string;
   email: string;
   password: string;
+  photoUrl?: string;
   defaultPickup?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
@@ -256,6 +257,7 @@ interface CompanySettingsRecord {
   companyName: string;
   supportPhone: string;
   supportEmail: string;
+  supportWebsite?: string;
   officeAddress?: string;
   twoWayDriverAllowance: number;
   defaultExtraKmCharge?: number;
@@ -285,9 +287,10 @@ interface DatabaseSchema {
 }
 
 const DEFAULT_SETTINGS: CompanySettingsRecord = {
-  companyName: 'TravelsGo',
-  supportPhone: '+91 98765 40000',
-  supportEmail: 'support@travelsgo.demo',
+  companyName: 'FFIT CAB',
+  supportPhone: '+91 95005 53499',
+  supportEmail: 'futurefusioninfotech@gmail.com',
+  supportWebsite: 'https://futurefusioninfotech.com/',
   officeAddress: 'No. 42, Bye-Pass Main Road, Sivakasi – 626123',
   twoWayDriverAllowance: 350,
   defaultExtraKmCharge: 14,
@@ -1182,6 +1185,10 @@ async function startServer() {
       companyName: body.companyName ? String(body.companyName).trim() : db.settings.companyName,
       supportPhone: body.supportPhone ? String(body.supportPhone).trim() : db.settings.supportPhone,
       supportEmail: body.supportEmail ? String(body.supportEmail).trim() : db.settings.supportEmail,
+      supportWebsite:
+        body.supportWebsite !== undefined
+          ? String(body.supportWebsite).trim()
+          : db.settings.supportWebsite,
       officeAddress:
         body.officeAddress !== undefined
           ? String(body.officeAddress).trim()
@@ -1370,9 +1377,29 @@ async function startServer() {
       res.status(404).json({error: 'Customer not found.'});
       return;
     }
-    if (b.name) cust.name = String(b.name).trim();
-    if (b.phone) cust.phone = String(b.phone).trim();
-    if (b.email) cust.email = String(b.email).trim();
+    if (b.name !== undefined) {
+      const nextName = String(b.name).trim();
+      if (!nextName) {
+        res.status(400).json({error: 'Customer name cannot be empty.'});
+        return;
+      }
+      cust.name = nextName;
+    }
+    if (b.phone !== undefined) {
+      const nextPhone = String(b.phone).trim();
+      if (!nextPhone) {
+        res.status(400).json({error: 'Phone number cannot be empty.'});
+        return;
+      }
+      cust.phone = nextPhone;
+    }
+    if (b.email !== undefined) cust.email = String(b.email).trim();
+    if (b.photoUrl !== undefined) {
+      cust.photoUrl =
+        typeof b.photoUrl === 'string' && b.photoUrl.trim().length > 0
+          ? b.photoUrl.trim()
+          : undefined;
+    }
     if (b.defaultPickup !== undefined) cust.defaultPickup = String(b.defaultPickup).trim();
     if (b.emergencyContactName !== undefined)
       cust.emergencyContactName = String(b.emergencyContactName).trim();
@@ -1383,9 +1410,17 @@ async function startServer() {
     if (b.password && String(b.password).trim().length >= 3)
       cust.password = String(b.password).trim();
 
+    // Keep active (non-completed/cancelled) booking contact display in sync
+    for (const bk of db.bookings) {
+      if (bk.customerId === cust.id && bk.status !== 'Completed' && bk.status !== 'Cancelled') {
+        bk.customerName = cust.name;
+        bk.customerPhone = cust.phone;
+      }
+    }
+
     saveDb(db);
     const {password: _p, ...safeCustomer} = cust;
-    res.json({user: safeCustomer, state: sanitizeState(db)});
+    res.json({user: safeCustomer, customer: safeCustomer, state: sanitizeState(db)});
   });
 
   app.patch('/api/drivers/:id', (req, res) => {
@@ -1396,17 +1431,82 @@ async function startServer() {
       res.status(404).json({error: 'Driver not found.'});
       return;
     }
-    if (b.phone) driver.phone = String(b.phone).trim();
-    if (b.bankName) driver.bankName = String(b.bankName).trim();
-    if (b.bankAccountNumber) driver.bankAccountNumber = String(b.bankAccountNumber).trim();
-    if (b.bankIfsc) driver.bankIfsc = String(b.bankIfsc).trim().toUpperCase();
-    if (b.photoUrl !== undefined) driver.photoUrl = b.photoUrl || undefined;
+    if (b.name !== undefined) {
+      const nextName = String(b.name).trim();
+      if (!nextName) {
+        res.status(400).json({error: 'Driver name cannot be empty.'});
+        return;
+      }
+      driver.name = nextName;
+    }
+    if (b.phone !== undefined) {
+      const nextPhone = String(b.phone).trim();
+      if (!nextPhone) {
+        res.status(400).json({error: 'Driver phone number cannot be empty.'});
+        return;
+      }
+      driver.phone = nextPhone;
+    }
+    if (b.username !== undefined) {
+      const nextUser = String(b.username).trim().toLowerCase();
+      if (!nextUser) {
+        res.status(400).json({error: 'Driver username cannot be empty.'});
+        return;
+      }
+      if (db.drivers.some((d) => d.id !== driver.id && d.username.toLowerCase() === nextUser)) {
+        res.status(409).json({error: `Username "${nextUser}" is already taken.`});
+        return;
+      }
+      driver.username = nextUser;
+    }
+    if (b.licenseNumber !== undefined) {
+      const nextLic = String(b.licenseNumber).trim().toUpperCase();
+      if (nextLic) driver.licenseNumber = nextLic;
+    }
+    if (b.aadhaarNumber !== undefined) {
+      const nextAadhaar = String(b.aadhaarNumber).trim();
+      if (nextAadhaar) driver.aadhaarNumber = nextAadhaar;
+    }
+    if (b.panNumber !== undefined) {
+      const nextPan = String(b.panNumber).trim().toUpperCase();
+      driver.panNumber = nextPan || undefined;
+    }
+    if (b.bankName !== undefined) driver.bankName = String(b.bankName).trim();
+    if (b.bankAccountNumber !== undefined)
+      driver.bankAccountNumber = String(b.bankAccountNumber).trim();
+    if (b.bankIfsc !== undefined)
+      driver.bankIfsc = String(b.bankIfsc).trim().toUpperCase();
+    if (b.assignedVehicleId !== undefined && String(b.assignedVehicleId).trim()) {
+      driver.assignedVehicleId = String(b.assignedVehicleId).trim();
+    }
+    if (b.perTripSalary !== undefined && Number.isFinite(Number(b.perTripSalary))) {
+      driver.perTripSalary = Math.max(0, Number(b.perTripSalary));
+    }
+    if (b.completionBonus !== undefined && Number.isFinite(Number(b.completionBonus))) {
+      driver.completionBonus = Math.max(0, Number(b.completionBonus));
+    }
+    if (b.photoUrl !== undefined) {
+      driver.photoUrl =
+        typeof b.photoUrl === 'string' && b.photoUrl.trim().length > 0
+          ? b.photoUrl.trim()
+          : undefined;
+    }
     if (b.availability && ['Free', 'Offline'].includes(b.availability) && driver.availability !== 'On Trip') {
       driver.availability = b.availability;
     }
     if (b.password && String(b.password).trim().length >= 3) {
       driver.password = String(b.password).trim();
     }
+
+    // Keep active booking driver display in sync
+    for (const bk of db.bookings) {
+      if (bk.driverId === driver.id && bk.status !== 'Completed' && bk.status !== 'Cancelled') {
+        bk.driverName = driver.name;
+        bk.driverPhone = driver.phone;
+        bk.driverPhotoUrl = driver.photoUrl;
+      }
+    }
+
     saveDb(db);
     const {password: _p, ...safeDriver} = driver;
     res.json({driver: safeDriver, state: sanitizeState(db)});
@@ -1827,7 +1927,7 @@ async function startServer() {
       role: 'Customer',
       targetId: booking.customerId,
       title: `Trip ${booking.id} completed`,
-      message: `Thank you for riding with TravelsGo! Total fare: ₹${booking.estimatedAmount}.`,
+      message: `Thank you for riding with FFIT CAB! Total fare: ₹${booking.estimatedAmount}.`,
       bookingId: booking.id,
     });
     addNotification(db, {
@@ -1893,7 +1993,7 @@ async function startServer() {
         ? b.features
         : ['AC', 'GPS Tracking', 'First-Aid Kit'],
       description: String(
-        b.description || 'Well-maintained touring vehicle registered with TravelsGo.',
+        b.description || 'Well-maintained touring vehicle registered with FFIT CAB.',
       ),
       imageUrl: uploadedImage,
       status: 'Available',
@@ -1902,6 +2002,76 @@ async function startServer() {
       liveProgress: 0,
     };
     db.vehicles.push(vehicle);
+    saveDb(db);
+    res.json({vehicle, state: sanitizeState(db)});
+  });
+
+  app.patch('/api/vehicles/:id', (req, res) => {
+    const b = req.body ?? {};
+    const db = loadDb();
+    const vehicle = db.vehicles.find((v) => v.id === req.params.id);
+    if (!vehicle) {
+      res.status(404).json({error: 'Vehicle not found.'});
+      return;
+    }
+    if (b.name !== undefined) {
+      const nextName = String(b.name).trim();
+      if (!nextName) {
+        res.status(400).json({error: 'Vehicle name cannot be empty.'});
+        return;
+      }
+      vehicle.name = nextName;
+    }
+    if (b.registrationNumber !== undefined) {
+      const nextReg = String(b.registrationNumber).trim().toUpperCase();
+      if (!nextReg) {
+        res.status(400).json({error: 'Registration number cannot be empty.'});
+        return;
+      }
+      vehicle.registrationNumber = nextReg;
+    }
+    if (
+      b.type &&
+      ['Sedan', 'SUV / MUV', 'Traveller Van', 'Executive Van'].includes(String(b.type))
+    ) {
+      vehicle.type = b.type as VehicleRecord['type'];
+    }
+    if (b.year !== undefined && Number.isFinite(Number(b.year))) {
+      vehicle.year = Math.max(2000, Math.min(2035, Number(b.year)));
+    }
+    if (b.seats !== undefined && Number.isFinite(Number(b.seats))) {
+      vehicle.seats = Math.max(2, Number(b.seats));
+    }
+    if (b.pricePerKm !== undefined && Number.isFinite(Number(b.pricePerKm))) {
+      vehicle.pricePerKm = Math.max(1, Number(b.pricePerKm));
+    }
+    if (b.baseFare !== undefined && Number.isFinite(Number(b.baseFare))) {
+      vehicle.baseFare = Math.max(0, Number(b.baseFare));
+    }
+    if (b.fuelType && ['Diesel', 'Petrol', 'CNG', 'EV'].includes(String(b.fuelType))) {
+      vehicle.fuelType = b.fuelType as VehicleRecord['fuelType'];
+    }
+    if (typeof b.ac === 'boolean') vehicle.ac = b.ac;
+    if (b.luggageCapacity !== undefined) vehicle.luggageCapacity = String(b.luggageCapacity).trim();
+    if (b.description !== undefined) vehicle.description = String(b.description).trim();
+    if (b.imageUrl !== undefined && typeof b.imageUrl === 'string' && b.imageUrl.trim()) {
+      vehicle.imageUrl = b.imageUrl.trim();
+    }
+    if (
+      b.status &&
+      ['Available', 'Assigned', 'On Trip', 'Maintenance'].includes(String(b.status))
+    ) {
+      vehicle.status = b.status as VehicleRecord['status'];
+    }
+
+    // Keep active booking vehicle display in sync
+    for (const bk of db.bookings) {
+      if (bk.vehicleId === vehicle.id && bk.status !== 'Completed' && bk.status !== 'Cancelled') {
+        bk.vehicleName = vehicle.name;
+        bk.vehicleNumber = vehicle.registrationNumber;
+      }
+    }
+
     saveDb(db);
     res.json({vehicle, state: sanitizeState(db)});
   });
@@ -2590,7 +2760,7 @@ async function startServer() {
 
   const PORT = Number(process.env.PORT) || 3000;
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`TravelsGo server running on http://0.0.0.0:${PORT}`);
+    console.log(`FFIT CAB server running on http://0.0.0.0:${PORT}`);
   });
 }
 

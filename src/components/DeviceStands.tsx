@@ -4,28 +4,34 @@ import {Lock} from 'lucide-react';
 interface MobileStandFrameProps {
   children: React.ReactNode;
   deviceLabel?: string;
+  overlay?: React.ReactNode;
 }
 
+/**
+ * Clean standalone smartphone bezel frame (no desk stand or pedestal).
+ * Optional `overlay` renders above the scrollable screen content (e.g. slide-out drawer)
+ * so it stays locked cleanly to the phone viewport even while scrolled.
+ */
 export const MobileStandFrame: React.FC<MobileStandFrameProps> = ({
   children,
   deviceLabel,
+  overlay,
 }) => {
   return (
-    <div className="w-full max-w-[430px] mx-auto flex flex-col items-center select-none sm:select-auto">
-      {/* Smartphone Body — brushed obsidian chassis */}
-      <div className="relative w-full rounded-[44px] bg-gradient-to-b from-[#1F2430] via-[#10131A] to-[#0B0D12] p-2.5 sm:p-3 border border-[#343B4D]/80 shadow-[0_28px_60px_-18px_rgba(15,23,42,0.5),inset_0_1px_0_rgba(255,255,255,0.12)]">
+    <div className="w-full max-w-[420px] mx-auto flex flex-col items-center">
+      <div className="relative w-full rounded-[46px] bg-gradient-to-b from-[#232936] via-[#12161F] to-[#0A0D13] p-[10px] sm:p-[12px] border border-[#343C4F]/80 shadow-[0_32px_70px_-24px_rgba(15,23,42,0.52),0_10px_24px_-12px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.14)]">
         {/* Side Hardware Buttons */}
         <div
           aria-hidden="true"
-          className="hidden sm:block absolute -left-[3px] top-24 w-[3px] h-8 rounded-l-sm bg-gradient-to-r from-[#1A1F2B] to-[#343C4F]"
+          className="hidden sm:block absolute -left-[3px] top-28 w-[3px] h-9 rounded-l-sm bg-gradient-to-r from-[#1A1F2B] to-[#3A4357]"
         />
         <div
           aria-hidden="true"
-          className="hidden sm:block absolute -left-[3px] top-36 w-[3px] h-12 rounded-l-sm bg-gradient-to-r from-[#1A1F2B] to-[#343C4F]"
+          className="hidden sm:block absolute -left-[3px] top-40 w-[3px] h-14 rounded-l-sm bg-gradient-to-r from-[#1A1F2B] to-[#3A4357]"
         />
         <div
           aria-hidden="true"
-          className="hidden sm:block absolute -right-[3px] top-28 w-[3px] h-14 rounded-r-sm bg-gradient-to-l from-[#1A1F2B] to-[#343C4F]"
+          className="hidden sm:block absolute -right-[3px] top-32 w-[3px] h-16 rounded-r-sm bg-gradient-to-l from-[#1A1F2B] to-[#3A4357]"
         />
 
         {/* Dynamic Island / Front Camera */}
@@ -37,28 +43,21 @@ export const MobileStandFrame: React.FC<MobileStandFrameProps> = ({
         </div>
 
         {/* Inner Mobile Screen */}
-        <div className="w-full h-[680px] sm:h-[710px] rounded-[32px] overflow-hidden bg-[var(--tg-surface)] flex flex-col border border-black/50 shadow-inner">
+        <div className="relative w-full h-[690px] sm:h-[720px] rounded-[34px] overflow-hidden bg-[var(--tg-surface)] flex flex-col border border-black/50 shadow-inner">
           {children}
           {/* Home Indicator Bar */}
           <div className="bg-white border-t border-slate-100 py-1.5 flex justify-center shrink-0">
             <span className="w-28 h-1 rounded-full bg-slate-900/20" />
           </div>
+          {overlay}
         </div>
       </div>
 
-      {/* Matte Black Weighted Mobile Stand Dock */}
-      <div aria-hidden="true" className="flex flex-col items-center w-full">
-        <div className="w-40 h-3 -mt-0.5 rounded-b-xl bg-gradient-to-b from-[#232836] to-[#11141C] border-x border-b border-[#3A4254]/80 shadow-sm z-10" />
-        <div className="w-12 h-8 bg-gradient-to-r from-[#0C0F14] via-[#262C3A] to-[#0C0F14] border-x border-[#2E3545]" />
-        <div className="w-52 h-4 rounded-t-lg rounded-b-2xl bg-gradient-to-b from-[#252B39] via-[#131720] to-[#080A0F] border border-[#353D4F]/80 shadow-[0_14px_28px_-6px_rgba(15,23,42,0.45)] flex items-center justify-center">
-          {deviceLabel && (
-            <span className="text-[9px] font-display font-semibold tracking-widest uppercase text-slate-400">
-              {deviceLabel}
-            </span>
-          )}
-        </div>
-        <div className="w-60 h-2 rounded-full bg-slate-900/18 blur-[4px] mt-0.5" />
-      </div>
+      {deviceLabel && (
+        <p className="mt-3 text-xs font-medium text-[#64748B] tracking-wide">
+          {deviceLabel}
+        </p>
+      )}
     </div>
   );
 };
@@ -67,64 +66,71 @@ interface MonitorStandFrameProps {
   children: React.ReactNode;
   brandLabel?: string;
   pageUrl?: string;
+  overlay?: React.ReactNode;
 }
 
+/**
+ * Studio desktop monitor housing with stand, reserved exclusively for Web Applications.
+ * Optional `overlay` renders locked to the monitor screen viewport above scrollable content.
+ */
 export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
   children,
   brandLabel,
   pageUrl,
+  overlay,
 }) => {
   return (
     <div className="w-full flex flex-col items-center">
-      {/* Studio Desktop Monitor Display Housing */}
-      <div className="w-full rounded-t-[20px] rounded-b-[14px] bg-gradient-to-b from-[#171A21] via-[#0C0E13] to-[#07080B] p-2.5 sm:p-3.5 border border-[#2A303E]/90 shadow-[0_28px_64px_-18px_rgba(15,23,42,0.48),inset_0_1px_0_rgba(255,255,255,0.1)]">
-        {/* Top Bezel Camera */}
-        <div className="flex items-center justify-center pb-2">
-          <div className="w-2 h-2 rounded-full bg-[#1C212D] ring-1 ring-white/10" />
+      {/* Studio Widescreen Desktop Monitor Display Housing */}
+      <div className="w-full rounded-t-[16px] rounded-b-[12px] bg-gradient-to-b from-[#1D222D] via-[#0F1218] to-[#080A0E] px-2 pt-2 pb-1.5 sm:px-2.5 sm:pt-2 sm:pb-2 border border-[#2F3647]/90 shadow-[0_24px_56px_-18px_rgba(15,23,42,0.5),inset_0_1px_0_rgba(255,255,255,0.12)]">
+        {/* Top Bezel Camera Dot */}
+        <div className="flex items-center justify-center pb-1.5">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#242A38] ring-1 ring-white/10" />
         </div>
 
-        {/* Monitor Screen Viewport */}
-        <div className="w-full rounded-[10px] overflow-hidden bg-[var(--tg-surface)] border border-black/60 flex flex-col lg:h-[660px] shadow-inner">
+        {/* Monitor Screen Viewport — crisp widescreen 16:9 ratio capped cleanly for laptops & desktops */}
+        <div className="relative w-full min-h-[420px] sm:aspect-[16/9] sm:max-h-[580px] xl:max-h-[600px] rounded-[6px] overflow-hidden bg-[var(--tg-surface)] border border-black/70 flex flex-col shadow-inner">
           {pageUrl && (
-            <div className="bg-[#FAFBFC] border-b border-slate-200/80 px-4 py-2 flex items-center justify-between gap-4 shrink-0">
+            <div className="bg-[#FAFBFC] border-b border-slate-200/80 px-3.5 py-1.5 flex items-center justify-between gap-4 shrink-0">
               <div aria-hidden="true" className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]/80" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]/80" />
               </div>
-              <div className="flex-1 max-w-md mx-auto bg-white border border-slate-200/80 rounded-lg px-3 py-1 flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex-1 max-w-md mx-auto bg-white border border-slate-200/80 rounded-md px-3 py-0.5 flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                 <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
                 <span className="font-mono text-[11px] text-[#475569] truncate">
                   {pageUrl}
                 </span>
               </div>
-              <div className="w-10 hidden sm:block" />
+              <div className="w-12 hidden sm:block" />
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">{children}</div>
+          <div className="relative flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5">{children}</div>
+          {overlay}
         </div>
 
-        {/* Bottom Matte Black Monitor Chin */}
-        <div className="pt-2.5 pb-0.5 flex items-center justify-center relative">
-          <span className="text-[10px] font-display font-semibold tracking-[0.14em] uppercase text-slate-400/90">
-            {brandLabel || 'Display'}
+        {/* Slim Bottom Monitor Chin */}
+        <div className="pt-1.5 pb-0.5 flex items-center justify-center relative">
+          <span className="text-[10px] font-display font-semibold tracking-[0.16em] uppercase text-slate-400/90">
+            {brandLabel || 'Web Portal'}
           </span>
           <span
             aria-hidden="true"
-            className="absolute right-3 w-3 h-1 rounded-full bg-[#242936]"
+            className="absolute right-3 w-1.5 h-1.5 rounded-full bg-emerald-400/80 shadow-[0_0_6px_rgba(52,211,153,0.75)]"
           />
         </div>
       </div>
 
-      {/* Matte Black Monitor Stand Neck & Pedestal Base */}
+      {/* Sleek Low-Profile Monitor Stand Neck & Wide Pedestal Base */}
       <div aria-hidden="true" className="flex flex-col items-center w-full">
-        <div className="w-20 sm:w-28 h-10 sm:h-12 bg-gradient-to-r from-[#050608] via-[#1B1F29] to-[#050608] border-x border-[#252A36] relative overflow-hidden">
-          <div className="h-2.5 w-full bg-black/80" />
+        <div className="w-24 sm:w-32 h-6 sm:h-8 bg-gradient-to-r from-[#0A0C10] via-[#272D3B] to-[#0A0C10] border-x border-[#2D3444] relative overflow-hidden">
+          <div className="h-2 w-full bg-black/75" />
         </div>
-        <div className="w-28 sm:w-36 h-2 rounded-t-md bg-[#12151C] border-t border-x border-[#272D3A]" />
-        <div className="w-64 sm:w-96 h-4 rounded-t-md rounded-b-xl bg-gradient-to-b from-[#1A1E28] via-[#0B0D12] to-[#040507] border-t border-x border-[#2C3240] shadow-[0_16px_32px_-6px_rgba(0,0,0,0.62)]" />
-        <div className="w-72 sm:w-[26rem] h-2 rounded-full bg-black/22 blur-[5px] mt-0.5" />
+        <div className="w-36 sm:w-48 h-1.5 rounded-t-sm bg-gradient-to-b from-[#232936] to-[#12161E] border-t border-x border-[#323A4C]" />
+        <div className="w-60 sm:w-[22rem] h-2.5 sm:h-3 rounded-t-sm rounded-b-lg bg-gradient-to-b from-[#232936] via-[#11151C] to-[#06080B] border-t border-x border-[#343C4F] shadow-[0_14px_26px_-6px_rgba(0,0,0,0.55)]" />
+        <div className="w-72 sm:w-[26rem] h-2 rounded-full bg-black/20 blur-[6px] mt-0.5" />
       </div>
     </div>
   );

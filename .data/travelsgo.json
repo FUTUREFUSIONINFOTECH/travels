@@ -473,9 +473,10 @@
     }
   ],
   "settings": {
-    "companyName": "TravelsGo",
-    "supportPhone": "+91 98765 40000",
-    "supportEmail": "support@travelsgo.demo",
+    "companyName": "FFIT CAB",
+    "supportPhone": "+91 95005 53499",
+    "supportEmail": "futurefusioninfotech@gmail.com",
+    "supportWebsite": "https://futurefusioninfotech.com/",
     "officeAddress": "No. 42, Bye-Pass Main Road, Sivakasi – 626123",
     "twoWayDriverAllowance": 350,
     "defaultExtraKmCharge": 14,

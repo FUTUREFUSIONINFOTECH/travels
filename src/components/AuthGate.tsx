@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Lock, Phone, User, ShieldCheck, Car, ArrowRight} from 'lucide-react';
 import type {Role, Driver, CustomerUser} from '../types';
+import {AppLogo} from './AppLogo';
 
 interface AuthGateProps {
   role: Role;
@@ -216,19 +217,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 max-w-md w-full mx-auto shadow-[0_18px_46px_-18px_rgba(15,23,42,0.16)]">
       <div className="flex items-center gap-3.5 mb-5">
-        <div className="w-11 h-11 rounded-xl bg-[var(--tg-primary)] text-white flex items-center justify-center shrink-0 shadow-xs">
-          {role === 'Admin' ? (
-            <ShieldCheck className="w-5 h-5" />
-          ) : role === 'Driver' ? (
-            <Car className="w-5 h-5" />
-          ) : (
-            <User className="w-5 h-5" />
-          )}
-        </div>
+        <AppLogo size="md" />
         <div>
           <h2 className="font-display text-lg font-bold text-[#0F172A] tracking-tight">
             {role === 'Admin'
-              ? 'Super App Console'
+              ? 'Super Admin Console'
               : role === 'Driver'
                 ? mode === 'signup'
                   ? 'Driver Registration'

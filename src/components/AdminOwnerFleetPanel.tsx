@@ -26,6 +26,7 @@ interface AdminOwnerFleetPanelProps {
   ownerPayouts: OwnerPayoutRecord[];
   bookings: Booking[];
   officeAddressDefault: string;
+  compact?: boolean;
   onRefresh: () => Promise<void>;
   onToast: (msg: string) => void;
 }
@@ -50,6 +51,7 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
   ownerPayouts,
   bookings,
   officeAddressDefault,
+  compact = false,
   onRefresh,
   onToast,
 }) => {
@@ -219,55 +221,87 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className={compact ? 'space-y-4' : 'space-y-5'}>
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[11px] font-medium text-[#64748B]">Pending Owner Requests</p>
-          <p className="font-mono text-2xl font-bold text-[#C77B19] tabular-nums mt-1">
+      <div className={`grid grid-cols-2 ${compact ? 'gap-2.5' : 'lg:grid-cols-4 gap-3'}`}>
+        <div className={`bg-white border border-slate-200 rounded-2xl min-w-0 ${compact ? 'p-3' : 'p-4'}`}>
+          <p className="text-[11px] font-medium text-[#64748B] truncate">Pending Requests</p>
+          <p
+            className={`font-mono font-bold text-[#C77B19] tabular-nums mt-1 ${
+              compact ? 'text-xl' : 'text-2xl'
+            }`}
+          >
             {summary.pendingCount}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[11px] font-medium text-[#64748B]">Attached Owner Vehicles</p>
-          <p className="font-mono text-2xl font-bold text-[var(--tg-accent)] tabular-nums mt-1">
+        <div className={`bg-white border border-slate-200 rounded-2xl min-w-0 ${compact ? 'p-3' : 'p-4'}`}>
+          <p className="text-[11px] font-medium text-[#64748B] truncate">Attached Vehicles</p>
+          <p
+            className={`font-mono font-bold text-[var(--tg-accent)] tabular-nums mt-1 ${
+              compact ? 'text-xl' : 'text-2xl'
+            }`}
+          >
             {summary.attachedCount}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[11px] font-medium text-[#64748B]">Total Paid to Owners</p>
-          <p className="font-mono text-2xl font-bold text-[#14845A] tabular-nums mt-1">
+        <div className={`bg-white border border-slate-200 rounded-2xl min-w-0 ${compact ? 'p-3' : 'p-4'}`}>
+          <p className="text-[11px] font-medium text-[#64748B] truncate">Paid to Owners</p>
+          <p
+            className={`font-mono font-bold text-[#14845A] tabular-nums mt-1 truncate ${
+              compact ? 'text-lg' : 'text-2xl'
+            }`}
+          >
             {formatMoney(summary.totalPaid)}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[11px] font-medium text-[#64748B]">Pending Monthly Rent</p>
-          <p className="font-mono text-2xl font-bold text-[#111B2B] tabular-nums mt-1">
+        <div className={`bg-white border border-slate-200 rounded-2xl min-w-0 ${compact ? 'p-3' : 'p-4'}`}>
+          <p className="text-[11px] font-medium text-[#64748B] truncate">Pending Rent</p>
+          <p
+            className={`font-mono font-bold text-[#111B2B] tabular-nums mt-1 truncate ${
+              compact ? 'text-lg' : 'text-2xl'
+            }`}
+          >
             {formatMoney(summary.pendingBalance)}
           </p>
         </div>
       </div>
 
       {/* Incoming Vehicle Rental Requests */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+      <div
+        className={`bg-white border border-slate-200 rounded-2xl ${
+          compact ? 'p-3.5 space-y-3' : 'p-5 space-y-4'
+        }`}
+      >
+        <div
+          className={`flex ${
+            compact
+              ? 'flex-col items-stretch gap-2.5'
+              : 'flex-wrap items-center justify-between gap-3'
+          }`}
+        >
+          <div className="min-w-0">
             <h3 className="font-display text-base font-bold text-[#111B2B]">
-              Customer Vehicle Rental Requests ({ownerRequests.length})
+              Vehicle Rental Requests ({ownerRequests.length})
             </h3>
-            <p className="text-xs text-[#64748B]">
-              Review submitted owner vehicles, schedule office drop or field inspection, verify documents, and attach approved vehicles to the fleet.
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Review submitted owner vehicles, schedule inspection, and attach approved vehicles to the fleet.
             </p>
           </div>
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+          <div
+            className={
+              compact
+                ? 'grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl'
+                : 'flex items-center gap-1 p-1 bg-slate-100 rounded-xl'
+            }
+          >
             {(['All', 'Pending', 'Accepted', 'Rejected'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setFilter(tab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                  filter === tab ? 'bg-white text-[#111B2B] shadow-xs' : 'text-[#64748B]'
-                }`}
+                className={`py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap text-center ${
+                  compact ? 'px-1' : 'px-3'
+                } ${filter === tab ? 'bg-white text-[#111B2B] shadow-xs' : 'text-[#64748B]'}`}
               >
                 {tab}
               </button>
@@ -280,7 +314,11 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
             No owner vehicle requests in this category.
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div
+            className={`grid ${
+              compact ? 'grid-cols-1 gap-3' : 'grid-cols-1 xl:grid-cols-2 gap-4'
+            }`}
+          >
             {filteredRequests.map((req) => {
               const docList = [
                 {key: 'RC Book', ok: req.documents.rcBook},
@@ -292,18 +330,22 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
               return (
                 <div
                   key={req.id}
-                  className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/40"
+                  className={`border border-slate-200 rounded-2xl bg-slate-50/40 min-w-0 overflow-hidden ${
+                    compact ? 'p-3 space-y-2.5' : 'p-4 space-y-3'
+                  }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
                     <img
                       src={req.photoUrl}
                       alt={req.vehicleName}
                       referrerPolicy="no-referrer"
-                      className="w-24 h-20 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0"
+                      className={`rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0 ${
+                        compact ? 'w-16 h-14' : 'w-24 h-20'
+                      }`}
                     />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-bold text-[var(--tg-accent)]">
+                        <span className="font-mono text-xs font-bold text-[var(--tg-accent)] break-all">
                           {req.id} · {req.registrationNumber}
                         </span>
                         <span
@@ -312,35 +354,35 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
                           {req.status}
                         </span>
                       </div>
-                      <h4 className="font-display text-sm font-bold text-[#111B2B] truncate">
+                      <h4 className="font-display text-sm font-bold text-[#111B2B] break-words">
                         {req.vehicleName} ({req.year}) · {req.vehicleType}
                       </h4>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[11px] text-[#64748B] break-words">
                         {req.seats} seats · {req.fuelType} · {req.city} · Expected{' '}
                         <span className="font-mono font-semibold text-[#111B2B]">
                           {formatMoney(req.expectedMonthlyRent)}/mo
                         </span>
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#475569]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#475569]">
                         <span className="font-semibold">{req.ownerName}</span>
                         <a
                           href={`tel:${req.ownerPhone}`}
                           className="inline-flex items-center gap-1 text-[var(--tg-accent)] hover:underline"
                         >
-                          <Phone className="w-3 h-3" />
-                          {req.ownerPhone}
+                          <Phone className="w-3 h-3 shrink-0" />
+                          <span>{req.ownerPhone}</span>
                         </a>
                         {req.ownerEmail && (
-                          <span className="inline-flex items-center gap-1 truncate">
-                            <Mail className="w-3 h-3" />
-                            {req.ownerEmail}
+                          <span className="inline-flex items-center gap-1 break-all min-w-0">
+                            <Mail className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{req.ownerEmail}</span>
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#475569] bg-white border border-slate-200/80 rounded-xl px-3 py-2">
+                  <p className="text-xs text-[#475569] bg-white border border-slate-200/80 rounded-xl px-3 py-2 break-words">
                     &ldquo;{req.queryMessage}&rdquo;
                   </p>
 
@@ -354,14 +396,14 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
                             : 'bg-slate-100 text-[#64748B] border-slate-200'
                         }`}
                       >
-                        <FileCheck2 className="w-3 h-3" />
-                        {d.key}
+                        <FileCheck2 className="w-3 h-3 shrink-0" />
+                        <span>{d.key}</span>
                       </span>
                     ))}
                   </div>
 
                   {(req.inspectionDate || req.adminMessage || req.attachedVehicleId) && (
-                    <div className="text-[11px] text-[#475569] bg-blue-50/60 border border-blue-100 rounded-xl px-3 py-2 space-y-0.5">
+                    <div className="text-[11px] text-[#475569] bg-blue-50/60 border border-blue-100 rounded-xl px-3 py-2 space-y-0.5 break-words">
                       {req.attachedVehicleId && (
                         <p className="font-semibold text-[#14845A]">
                           Attached as {req.attachedVehicleId} · Agreed Rent:{' '}
@@ -369,49 +411,57 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
                         </p>
                       )}
                       {req.inspectionDate && (
-                        <p className="inline-flex items-center gap-1 font-medium text-[#111B2B]">
-                          <MapPin className="w-3 h-3 text-[var(--tg-accent)]" />
-                          Schedule: {req.inspectionDate}
-                          {req.inspectorName ? ` · Inspector: ${req.inspectorName}` : ''}
+                        <p className="inline-flex items-start gap-1 font-medium text-[#111B2B]">
+                          <MapPin className="w-3 h-3 text-[var(--tg-accent)] shrink-0 mt-0.5" />
+                          <span>
+                            Schedule: {req.inspectionDate}
+                            {req.inspectorName ? ` · Inspector: ${req.inspectorName}` : ''}
+                          </span>
                         </p>
                       )}
                       {req.adminMessage && <p>{req.adminMessage}</p>}
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div
+                    className={
+                      compact
+                        ? 'grid grid-cols-2 gap-1.5 pt-1'
+                        : 'flex flex-wrap items-center gap-2 pt-1'
+                    }
+                  >
                     {req.status !== 'Accepted' && req.status !== 'Rejected' && (
                       <>
                         <button
                           type="button"
                           onClick={() => openRespondModal(req, 'Bring to Office')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-blue-300 text-[#111B2B] text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className={`px-2.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-blue-300 text-[#111B2B] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap`}
                         >
-                          <Building2 className="w-3.5 h-3.5 text-[var(--tg-accent)]" />
+                          <Building2 className="w-3.5 h-3.5 text-[var(--tg-accent)] shrink-0" />
                           <span>Bring to Office</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openRespondModal(req, 'Inspector Coming')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[#111B2B] text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="px-2.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[#111B2B] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                         >
-                          <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600" />
+                          <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                           <span>Send Inspector</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openRespondModal(req, 'Accepted')}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#14845A] hover:bg-[#0F6E4A] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="px-2.5 py-2 rounded-lg bg-[#14845A] hover:bg-[#0F6E4A] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Accept &amp; Attach</span>
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Accept</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openRespondModal(req, 'Rejected')}
-                          className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="px-2.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-[#DC2626] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                         >
-                          <XCircle className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>Reject</span>
                         </button>
                       </>
@@ -426,9 +476,11 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
                           setPayoutAmount(String(rem > 0 ? rem : agreed));
                           setErrorMsg(null);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        className={`px-3 py-2 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
+                          compact ? 'col-span-2' : ''
+                        }`}
                       >
-                        <IndianRupee className="w-3.5 h-3.5" />
+                        <IndianRupee className="w-3.5 h-3.5 shrink-0" />
                         <span>Record Monthly Payout</span>
                       </button>
                     )}
@@ -441,21 +493,86 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
       </div>
 
       {/* Attached Owner Vehicles Tracker & Payout Ledger */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-base font-bold text-[#111B2B] flex items-center gap-2">
-              <CarFront className="w-4 h-4 text-[var(--tg-accent)]" />
-              <span>Attached Owner Vehicles &amp; Rent Ledger</span>
-            </h3>
-            <p className="text-xs text-[#64748B]">
-              Track live trips completed, agreed monthly rental, amounts paid, and pending balance per owner.
-            </p>
-          </div>
+      <div
+        className={`bg-white border border-slate-200 rounded-2xl ${
+          compact ? 'p-3.5 space-y-3' : 'p-5 space-y-4'
+        }`}
+      >
+        <div>
+          <h3 className="font-display text-base font-bold text-[#111B2B] flex items-center gap-2">
+            <CarFront className="w-4 h-4 text-[var(--tg-accent)] shrink-0" />
+            <span>Attached Owner Vehicles &amp; Rent Ledger</span>
+          </h3>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Track live trips completed, agreed monthly rental, paid amounts, and pending balance.
+          </p>
         </div>
 
         {attachedVehicles.length === 0 ? (
           <p className="text-xs text-[#64748B]">No owner vehicles attached yet.</p>
+        ) : compact ? (
+          <div className="space-y-2.5">
+            {attachedVehicles.map((req) => {
+              const agreed = req.agreedMonthlyRent || req.expectedMonthlyRent;
+              const paid = req.totalPaidToOwner || 0;
+              const pending = Math.max(0, agreed - paid);
+              const tripCount = req.attachedVehicleId
+                ? bookings.filter((b) => b.vehicleId === req.attachedVehicleId).length
+                : 0;
+              return (
+                <div
+                  key={req.id}
+                  className="border border-slate-200 rounded-xl p-3 bg-slate-50/40 space-y-2.5 min-w-0"
+                >
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-[var(--tg-accent)]">
+                        {req.attachedVehicleId || '—'}
+                      </p>
+                      <p className="text-xs font-bold text-[#111B2B] truncate">{req.vehicleName}</p>
+                      <p className="text-[11px] text-[#475569] truncate">
+                        {req.ownerName} · <span className="font-mono">{req.ownerPhone}</span>
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-mono font-semibold text-[#475569] bg-white border border-slate-200 px-2 py-0.5 rounded-lg shrink-0">
+                      {tripCount} trips
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-[11px] font-mono tabular-nums">
+                    <div className="bg-white border border-slate-200/80 rounded-lg p-1.5 min-w-0">
+                      <span className="block font-sans text-[9px] text-[#64748B]">Agreed</span>
+                      <span className="font-semibold text-[#111B2B] truncate block">
+                        {formatMoney(agreed)}
+                      </span>
+                    </div>
+                    <div className="bg-white border border-slate-200/80 rounded-lg p-1.5 min-w-0">
+                      <span className="block font-sans text-[9px] text-[#64748B]">Paid</span>
+                      <span className="font-semibold text-[#14845A] truncate block">
+                        {formatMoney(paid)}
+                      </span>
+                    </div>
+                    <div className="bg-white border border-slate-200/80 rounded-lg p-1.5 min-w-0">
+                      <span className="block font-sans text-[9px] text-[#64748B]">Pending</span>
+                      <span className="font-semibold text-[#C77B19] truncate block">
+                        {formatMoney(pending)}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPayoutTarget(req);
+                      setPayoutAmount(String(pending > 0 ? pending : agreed));
+                      setErrorMsg(null);
+                    }}
+                    className="w-full h-9 rounded-lg bg-[var(--tg-accent)] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Pay Rent
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -530,9 +647,13 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
               {ownerPayouts.slice(0, 6).map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2"
+                  className={`flex gap-2 text-xs bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 min-w-0 ${
+                    compact
+                      ? 'flex-col items-start'
+                      : 'flex-wrap items-center justify-between'
+                  }`}
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <span className="font-mono font-bold text-[#111B2B]">{p.id}</span>
                     <span className="text-[#475569]">
                       {' '}
@@ -540,7 +661,11 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
                       {p.paymentMode} ({p.reference})
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div
+                    className={`flex items-center justify-between gap-3 ${
+                      compact ? 'w-full' : 'shrink-0'
+                    }`}
+                  >
                     <span className="text-[11px] text-[#64748B]">{p.paidAt}</span>
                     <span className="font-mono font-bold text-[#14845A] tabular-nums">
                       {formatMoney(p.amount)}
@@ -558,21 +683,21 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleRespondSubmit}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-xl"
+            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <p className="font-mono text-xs font-bold text-[var(--tg-accent)]">
                   {activeRequest.id} · {responseAction}
                 </p>
-                <h3 className="font-display text-base font-bold text-[#111B2B]">
+                <h3 className="font-display text-base font-bold text-[#111B2B] break-words">
                   {activeRequest.vehicleName} ({activeRequest.registrationNumber})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveRequest(null)}
-                className="p-1 text-[#64748B] hover:text-[#111B2B] cursor-pointer"
+                className="p-1 text-[#64748B] hover:text-[#111B2B] cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -610,7 +735,7 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
 
             {responseAction === 'Inspector Coming' && (
               <>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className={`grid gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] block mb-1">
                       Inspector Name
@@ -653,7 +778,7 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
             )}
 
             {responseAction === 'Accepted' && (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className={`grid gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 <div>
                   <label className="text-[11px] font-semibold text-[#475569] block mb-1">
                     Agreed Monthly Rent (₹)
@@ -733,27 +858,27 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handlePayoutSubmit}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-xl"
+            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <p className="font-mono text-xs font-bold text-[var(--tg-accent)]">
                   Record Owner Rent Payout
                 </p>
-                <h3 className="font-display text-base font-bold text-[#111B2B]">
+                <h3 className="font-display text-base font-bold text-[#111B2B] break-words">
                   {payoutTarget.ownerName} · {payoutTarget.attachedVehicleId || payoutTarget.vehicleName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPayoutTarget(null)}
-                className="p-1 text-[#64748B] hover:text-[#111B2B] cursor-pointer"
+                className="p-1 text-[#64748B] hover:text-[#111B2B] cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className={`grid gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <div>
                 <label className="text-[11px] font-semibold text-[#475569] block mb-1">
                   Amount (₹)
@@ -781,7 +906,7 @@ export const AdminOwnerFleetPanel: React.FC<AdminOwnerFleetPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className={`grid gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <div>
                 <label className="text-[11px] font-semibold text-[#475569] block mb-1">
                   Payment Mode

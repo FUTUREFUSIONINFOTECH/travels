@@ -662,6 +662,10 @@ export function applyOptimisticMutation(
         companyName: body.companyName ? String(body.companyName) : state.settings.companyName,
         supportPhone: body.supportPhone ? String(body.supportPhone) : state.settings.supportPhone,
         supportEmail: body.supportEmail ? String(body.supportEmail) : state.settings.supportEmail,
+        supportWebsite:
+          body.supportWebsite !== undefined
+            ? String(body.supportWebsite)
+            : state.settings.supportWebsite,
         twoWayDriverAllowance:
           body.twoWayDriverAllowance != null
             ? Number(body.twoWayDriverAllowance)

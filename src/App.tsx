@@ -6,7 +6,12 @@ import {
   Bell,
   RotateCcw,
   Palette,
+  Mail,
+  MessageCircle,
+  Globe,
 } from 'lucide-react';
+import {BRAND} from './branding';
+import {AppLogo} from './components/AppLogo';
 import type {
   AppStatePayload,
   CustomerUser,
@@ -193,10 +198,8 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[var(--tg-surface)] flex items-center justify-center p-6">
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--tg-primary)] text-white flex items-center justify-center mx-auto shadow-md">
-            <Car className="w-5 h-5" />
-          </div>
-          <p className="text-sm font-medium text-[#475569]">Preparing workspace...</p>
+          <AppLogo size="xl" className="mx-auto shadow-lg" />
+          <p className="text-sm font-medium text-[#475569]">Preparing {BRAND.appName} workspace...</p>
         </div>
       </div>
     );
@@ -236,35 +239,29 @@ export default function App() {
     (role === 'Driver' && driverSession !== null) ||
     (role === 'Admin' && adminLoggedIn);
 
-  const brandName = state.settings?.companyName || 'TravelsGo';
+  const brandName = state.settings?.companyName || BRAND.appName;
+  const contactEmail = state.settings?.supportEmail || BRAND.email;
+  const contactPhone = state.settings?.supportPhone || BRAND.phoneDisplay;
+  const contactWebsite = state.settings?.supportWebsite || BRAND.website;
+  const contactWhatsappHref = `https://wa.me/${contactPhone.replace(/\D/g, '')}`;
 
   return (
-    <div className="min-h-screen text-[#0F172A]">
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+    <div className="min-h-screen flex flex-col text-[#0F172A]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-[76px] sm:h-[86px] flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               setRole('Customer');
             }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
+            className="flex items-center gap-3 whitespace-nowrap shrink-0 group"
           >
-            <span
-              aria-hidden="true"
-              className="w-8 h-8 rounded-lg bg-[var(--tg-primary)] text-white flex items-center justify-center shadow-xs group-hover:bg-[var(--tg-accent)] transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 17H3a1 1 0 0 1-1-1v-4l2.5-5.5A2 2 0 0 1 6.3 5h11.4a2 2 0 0 1 1.8 1.5L22 12v4a1 1 0 0 1-1 1h-2" />
-                <circle cx="7.5" cy="17" r="2.2" />
-                <circle cx="16.5" cy="17" r="2.2" />
-                <path d="M9.7 17h4.6" />
-              </svg>
-            </span>
-            <span className="font-display text-lg font-extrabold tracking-tight text-[var(--tg-primary)]">
-              {brandName === 'TravelsGo' ? (
+            <AppLogo size="lg" className="group-hover:scale-[1.04] transition-transform" />
+            <span className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-[var(--tg-primary)]">
+              {brandName === 'FFIT CAB' ? (
                 <>
-                  Travels<span className="text-[var(--tg-accent)]">Go</span>
+                  FFIT <span className="text-[var(--tg-accent)]">CAB</span>
                 </>
               ) : (
                 brandName
@@ -277,7 +274,7 @@ export default function App() {
               [
                 {id: 'Customer', label: 'Customer', icon: User},
                 {id: 'Driver', label: 'Driver App', icon: Car},
-                {id: 'Admin', label: 'Super App', icon: ShieldCheck},
+                {id: 'Admin', label: 'Super Admin', icon: ShieldCheck},
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -400,72 +397,74 @@ export default function App() {
       </header>
 
       {!isRoleAuthenticated ? (
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
-          <div className="space-y-6">
-            <div className="space-y-3.5">
-              <p className="text-xs font-semibold text-[var(--tg-accent)]">
-                {brandName} · Mobility &amp; Fleet Operations Platform
-              </p>
-              <h1 className="font-display text-3xl sm:text-[2.65rem] font-extrabold text-[var(--tg-primary)] tracking-tight text-balance leading-[1.1]">
-                {role === 'Customer'
-                  ? 'Book verified rides with instant distance and upfront fares.'
-                  : role === 'Driver'
-                    ? 'Accept trips, verify pickup OTPs, and withdraw earnings anytime.'
-                    : 'Manage fleet vehicles, owner rentals, drivers, and live dispatch.'}
-              </h1>
-              <p className="text-sm sm:text-[15px] text-[#475569] leading-relaxed max-w-xl">
-                {role === 'Customer'
-                  ? 'City rides, hourly rental packages, outstation round trips, airport transfers, SOS safety alerts, and owner vehicle leasing — all from web or mobile.'
-                  : role === 'Driver'
-                    ? 'Go online in one tap, call passengers directly, verify OTP before starting, and track daily earnings with instant bank withdrawals.'
-                    : 'Track live South India highway operations, approve owner vehicle requests, schedule inspections, manage coupons, and settle payouts.'}
-              </p>
-            </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+          <main className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
+            <div className="space-y-6">
+              <div className="space-y-3.5">
+                <p className="text-xs font-semibold text-[var(--tg-accent)]">
+                  {brandName} · Mobility &amp; Fleet Operations Platform
+                </p>
+                <h1 className="font-display text-3xl sm:text-[2.65rem] font-extrabold text-[var(--tg-primary)] tracking-tight text-balance leading-[1.1]">
+                  {role === 'Customer'
+                    ? 'Book verified rides with instant distance and upfront fares.'
+                    : role === 'Driver'
+                      ? 'Accept trips, verify pickup OTPs, and withdraw earnings anytime.'
+                      : 'Manage fleet vehicles, owner rentals, drivers, and live dispatch.'}
+                </h1>
+                <p className="text-sm sm:text-[15px] text-[#475569] leading-relaxed max-w-xl">
+                  {role === 'Customer'
+                    ? 'City rides, hourly rental packages, outstation round trips, airport transfers, SOS safety alerts, and owner vehicle leasing — all from web or mobile.'
+                    : role === 'Driver'
+                      ? 'Go online in one tap, call passengers directly, verify OTP before starting, and track daily earnings with instant bank withdrawals.'
+                      : 'Track live South India highway operations, approve owner vehicle requests, schedule inspections, manage coupons, and settle payouts.'}
+                </p>
+              </div>
 
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_14px_38px_-16px_rgba(15,23,42,0.22)] aspect-[16/8.2] bg-[var(--tg-primary)]">
-              <img
-                src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
-                alt={`${brandName} touring SUV fleet on highway`}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.22) 55%, transparent 100%)',
-                }}
-              />
-              <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 grid grid-cols-3 gap-4 text-white">
-                <div>
-                  <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
-                    {state.vehicles.length}
-                  </p>
-                  <p className="text-[11px] text-slate-200 mt-1">Fleet Vehicles</p>
-                </div>
-                <div className="border-l border-white/20 pl-4">
-                  <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
-                    {state.drivers.length}
-                  </p>
-                  <p className="text-[11px] text-slate-200 mt-1">Verified Drivers</p>
-                </div>
-                <div className="border-l border-white/20 pl-4">
-                  <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
-                    {state.bookings.length}
-                  </p>
-                  <p className="text-[11px] text-slate-200 mt-1">Active Trips</p>
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_14px_38px_-16px_rgba(15,23,42,0.22)] aspect-[16/8.2] bg-[var(--tg-primary)]">
+                <img
+                  src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
+                  alt={`${brandName} touring SUV fleet on highway`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.22) 55%, transparent 100%)',
+                  }}
+                />
+                <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 grid grid-cols-3 gap-4 text-white">
+                  <div>
+                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                      {state.vehicles.length}
+                    </p>
+                    <p className="text-[11px] text-slate-200 mt-1">Fleet Vehicles</p>
+                  </div>
+                  <div className="border-l border-white/20 pl-4">
+                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                      {state.drivers.length}
+                    </p>
+                    <p className="text-[11px] text-slate-200 mt-1">Verified Drivers</p>
+                  </div>
+                  <div className="border-l border-white/20 pl-4">
+                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                      {state.bookings.length}
+                    </p>
+                    <p className="text-[11px] text-slate-200 mt-1">Active Trips</p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <AuthGate
-            role={role}
-            drivers={state.drivers}
-            customers={state.customers}
-            onAuthenticated={handleAuthenticated}
-          />
-        </main>
+            <AuthGate
+              role={role}
+              drivers={state.drivers}
+              customers={state.customers}
+              onAuthenticated={handleAuthenticated}
+            />
+          </main>
+        </div>
       ) : role === 'Customer' && customerSession ? (
         <CustomerPortal
           customer={customerSession}
@@ -514,6 +513,48 @@ export default function App() {
           onSignOut={() => setAdminLoggedIn(false)}
         />
       )}
+
+      {/* Common Company Details Footer — always below the monitor / app frames */}
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 pt-2 pb-8 mt-auto w-full">
+        <footer className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.12)] flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <img
+              src={BRAND.companyLogoUrl}
+              alt={BRAND.companyName}
+              className="h-11 sm:h-12 w-auto object-contain"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-2.5 text-xs sm:text-[13px]">
+            <a
+              href={`mailto:${contactEmail}`}
+              className="inline-flex items-center gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
+            >
+              <Mail className="w-4 h-4 text-[var(--tg-accent)] shrink-0" />
+              <span>{contactEmail}</span>
+            </a>
+            <a
+              href={contactWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-[#334155] hover:text-[#16A34A] font-medium transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
+              <span className="font-mono">{contactPhone || BRAND.whatsappDisplay}</span>
+            </a>
+            <a
+              href={contactWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
+            >
+              <Globe className="w-4 h-4 text-[var(--tg-accent)] shrink-0" />
+              <span>{contactWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+            </a>
+          </div>
+        </footer>
+      </div>
+
       <OfflineIndicator />
     </div>
   );

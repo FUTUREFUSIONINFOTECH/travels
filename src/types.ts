@@ -22,6 +22,7 @@ export interface CustomerUser {
   name: string;
   phone: string;
   email: string;
+  photoUrl?: string;
   defaultPickup?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
@@ -265,6 +266,7 @@ export interface CompanySettings {
   companyName: string;
   supportPhone: string;
   supportEmail: string;
+  supportWebsite?: string;
   officeAddress?: string;
   twoWayDriverAllowance: number;
   defaultExtraKmCharge?: number;

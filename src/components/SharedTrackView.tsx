@@ -3,6 +3,7 @@ import {Car, Phone, ShieldCheck, ArrowLeft, MapPin} from 'lucide-react';
 import type {Booking} from '../types';
 import {LiveRouteMap} from './LiveRouteMap';
 import {formatMoney} from '../utils/geo';
+import {BRAND} from '../branding';
 
 interface SharedTrackViewProps {
   booking: Booking | undefined;
@@ -29,7 +30,7 @@ export const SharedTrackView: React.FC<SharedTrackViewProps> = ({
             onClick={onExitShareView}
             className="mt-5 px-5 py-2.5 rounded-xl bg-[var(--tg-accent)] text-white text-sm font-semibold cursor-pointer"
           >
-            Open TravelsGo App
+            Open {BRAND.appName} App
           </button>
         </div>
       </div>
@@ -45,7 +46,7 @@ export const SharedTrackView: React.FC<SharedTrackViewProps> = ({
             className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--tg-accent)] hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to TravelsGo Platform</span>
+            <span>Back to {BRAND.appName} Platform</span>
           </button>
           <span className="font-mono text-xs text-[#64748B]">Shared Trip View</span>
         </div>

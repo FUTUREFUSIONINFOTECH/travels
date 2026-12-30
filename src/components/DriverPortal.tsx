@@ -18,15 +18,19 @@ import {
   Star,
   Power,
   TrendingUp,
+  Pencil,
+  Camera,
+  X,
 } from 'lucide-react';
 import type {Booking, Driver, Vehicle, WalletTransaction} from '../types';
-import {formatMoney} from '../utils/geo';
+import {compressImageFile, formatMoney} from '../utils/geo';
 import {LiveRouteMap} from './LiveRouteMap';
 import {PWAInstallButton} from './PWAInstallButton';
 import {ThemePicker} from './ThemePicker';
 import type {ActiveThemeConfig} from '../utils/theme';
 import {runOrQueueMutation} from '../utils/offlineSync';
 import {MobileStandFrame} from './DeviceStands';
+import {AppLogo} from './AppLogo';
 
 interface DriverPortalProps {
   driver: Driver;
@@ -68,12 +72,36 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
   const [sNewPassword, setSNewPassword] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
 
+  // Driver Profile Edit state
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [pName, setPName] = useState(driver.name);
+  const [pPhone, setPPhone] = useState(driver.phone);
+  const [pPhotoUrl, setPPhotoUrl] = useState(driver.photoUrl || '');
+  const [pLicense, setPLicense] = useState(driver.licenseNumber);
+  const [pAadhaar, setPAadhaar] = useState(driver.aadhaarNumber);
+  const [pPan, setPPan] = useState(driver.panNumber || '');
+  const [pBankName, setPBankName] = useState(driver.bankName);
+  const [pBankAcc, setPBankAcc] = useState(driver.bankAccountNumber);
+  const [pBankIfsc, setPBankIfsc] = useState(driver.bankIfsc);
+  const [pNewPassword, setPNewPassword] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
   useEffect(() => {
     setSAvailability(driver.availability);
     setSPhone(driver.phone);
     setSBankName(driver.bankName);
     setSBankAcc(driver.bankAccountNumber);
     setSBankIfsc(driver.bankIfsc);
+    setPName(driver.name);
+    setPPhone(driver.phone);
+    setPPhotoUrl(driver.photoUrl || '');
+    setPLicense(driver.licenseNumber);
+    setPAadhaar(driver.aadhaarNumber);
+    setPPan(driver.panNumber || '');
+    setPBankName(driver.bankName);
+    setPBankAcc(driver.bankAccountNumber);
+    setPBankIfsc(driver.bankIfsc);
   }, [driver]);
 
   const driverBookings = useMemo(
@@ -364,6 +392,60 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
     }
   };
 
+  const handleDriverPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 480, 0.85);
+      setPPhotoUrl(dataUrl);
+      setProfileError(null);
+    } catch {
+      setProfileError('Could not process profile photo. Please try another image.');
+    }
+  };
+
+  const handleSaveDriverProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileError(null);
+    try {
+      const result = await runOrQueueMutation({
+        url: `/api/drivers/${driver.id}`,
+        method: 'PATCH',
+        body: {
+          name: pName,
+          phone: pPhone,
+          photoUrl: pPhotoUrl,
+          licenseNumber: pLicense,
+          aadhaarNumber: pAadhaar,
+          panNumber: pPan,
+          bankName: pBankName,
+          bankAccountNumber: pBankAcc,
+          bankIfsc: pBankIfsc,
+          password: pNewPassword.trim() || undefined,
+        },
+        label: 'Update driver profile',
+        role: 'Driver',
+        optimisticKind: 'update-driver',
+        meta: {driverId: driver.id},
+      });
+      if (!result.ok) {
+        setProfileError(result.error || 'Could not update profile.');
+        return;
+      }
+      setPNewPassword('');
+      setEditingProfile(false);
+      await onRefresh();
+      showToast(
+        result.offlineQueued
+          ? 'Profile changes saved offline — will auto-sync when online.'
+          : 'Driver profile updated successfully.',
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const renderAvatar = (sizeClass = 'w-10 h-10') =>
     driver.photoUrl ? (
       <img
@@ -388,16 +470,16 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-6 items-start">
-        {/* LEFT: Driver Mobile App Frame on Mobile Stand */}
-        <MobileStandFrame deviceLabel="Driver App">
+      <div className="grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-8 items-start">
+        {/* LEFT: Driver Mobile App inside clean phone frame (no stand) */}
+        <MobileStandFrame deviceLabel="Driver Mobile App">
           <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-white px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+          <div className="bg-white px-3.5 py-2.5 min-h-[66px] border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              {renderAvatar('w-9 h-9')}
+              <AppLogo size="xs" />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-[#64748B]">
-                  Driver Mobile App · {driver.availability}
+                <p className="text-[11px] font-medium text-[#64748B] truncate">
+                  {driver.availability} · Driver App
                 </p>
                 <h2 className="font-display text-sm font-bold text-[#111B2B] truncate">
                   {driver.name}
@@ -1056,49 +1138,258 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
                       </h4>
                       <ShieldCheck className="w-4 h-4 text-[#14845A] shrink-0" />
                     </div>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#64748B] truncate">
                       @{driver.username} · {driver.phone}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!editingProfile) {
+                        setPName(driver.name);
+                        setPPhone(driver.phone);
+                        setPPhotoUrl(driver.photoUrl || '');
+                        setPLicense(driver.licenseNumber);
+                        setPAadhaar(driver.aadhaarNumber);
+                        setPPan(driver.panNumber || '');
+                        setPBankName(driver.bankName);
+                        setPBankAcc(driver.bankAccountNumber);
+                        setPBankIfsc(driver.bankIfsc);
+                        setPNewPassword('');
+                        setProfileError(null);
+                      }
+                      setEditingProfile((prev) => !prev);
+                    }}
+                    className="h-9 px-3 rounded-xl bg-[var(--tg-accent-soft)] hover:bg-[var(--tg-accent)] hover:text-white text-[var(--tg-accent)] text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  >
+                    {editingProfile ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+                    <span>{editingProfile ? 'Cancel' : 'Edit'}</span>
+                  </button>
                 </div>
 
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-2.5 text-xs">
-                  <h4 className="font-bold text-[#111B2B] mb-2">
-                    Verified KYC & Payroll Details
-                  </h4>
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">Driving License</span>
-                    <span className="font-mono font-semibold text-[#111B2B]">
-                      {driver.licenseNumber}
-                    </span>
+                {editingProfile ? (
+                  <form
+                    onSubmit={handleSaveDriverProfile}
+                    className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3"
+                  >
+                    <h4 className="font-display text-sm font-bold text-[#111B2B]">
+                      Edit Driver Profile
+                    </h4>
+
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                      <div className="w-14 h-14 rounded-full bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                        {pPhotoUrl ? (
+                          <img
+                            src={pPhotoUrl}
+                            alt="Driver preview"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Camera className="w-5 h-5 text-slate-400" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <p className="text-xs font-semibold text-[#111B2B]">Profile Photo</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <label className="px-2.5 py-1.5 rounded-lg bg-[var(--tg-accent)] text-white text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                            <Camera className="w-3 h-3" />
+                            <span>{pPhotoUrl ? 'Change' : 'Upload'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleDriverPhotoChange}
+                              className="hidden"
+                            />
+                          </label>
+                          {pPhotoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPPhotoUrl('')}
+                              className="text-[11px] font-semibold text-[#DC2626] cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={pName}
+                        onChange={(e) => setPName(e.target.value)}
+                        className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#111B2B]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                        Mobile Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={pPhone}
+                        onChange={(e) => setPPhone(e.target.value)}
+                        className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-[#111B2B]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 pt-2 border-t border-slate-100">
+                      <div>
+                        <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                          Driving License
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={pLicense}
+                          onChange={(e) => setPLicense(e.target.value)}
+                          className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                            Aadhaar
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={pAadhaar}
+                            onChange={(e) => setPAadhaar(e.target.value)}
+                            className="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                            PAN (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={pPan}
+                            onChange={(e) => setPPan(e.target.value)}
+                            className="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                      <div>
+                        <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                          Bank Name
+                        </label>
+                        <input
+                          type="text"
+                          value={pBankName}
+                          onChange={(e) => setPBankName(e.target.value)}
+                          className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                            Account Number
+                          </label>
+                          <input
+                            type="text"
+                            value={pBankAcc}
+                            onChange={(e) => setPBankAcc(e.target.value)}
+                            className="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                            IFSC Code
+                          </label>
+                          <input
+                            type="text"
+                            value={pBankIfsc}
+                            onChange={(e) => setPBankIfsc(e.target.value)}
+                            className="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
+                        New Password (Optional)
+                      </label>
+                      <input
+                        type="password"
+                        value={pNewPassword}
+                        onChange={(e) => setPNewPassword(e.target.value)}
+                        placeholder="Leave blank to keep current"
+                        className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                      />
+                    </div>
+
+                    {profileError && <p className="text-xs text-[#DC2626]">{profileError}</p>}
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditingProfile(false)}
+                        className="flex-1 h-10 rounded-xl bg-slate-100 text-xs font-semibold text-[#475569] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingProfile}
+                        className="flex-1 h-10 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>{savingProfile ? 'Saving...' : 'Save Changes'}</span>
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-2.5 text-xs">
+                    <h4 className="font-bold text-[#111B2B] mb-2">
+                      Verified KYC &amp; Payroll Details
+                    </h4>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748B]">Driving License</span>
+                      <span className="font-mono font-semibold text-[#111B2B] text-right">
+                        {driver.licenseNumber}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748B]">Aadhaar Number</span>
+                      <span className="font-mono font-semibold text-[#111B2B] text-right">
+                        {driver.aadhaarNumber}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748B]">PAN Number</span>
+                      <span className="font-mono font-semibold text-[#111B2B] text-right">
+                        {driver.panNumber || 'Not submitted'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-[#64748B]">Bank Account</span>
+                      <span className="font-mono font-semibold text-[#111B2B] text-right">
+                        {driver.bankName} · ****{driver.bankAccountNumber.slice(-4)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748B]">Assigned Vehicle</span>
+                      <span className="font-mono font-semibold text-[var(--tg-accent)] text-right">
+                        {assignedVehicle
+                          ? `${assignedVehicle.name} (${assignedVehicle.registrationNumber})`
+                          : driver.assignedVehicleId}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">Aadhaar Number</span>
-                    <span className="font-mono font-semibold text-[#111B2B]">
-                      {driver.aadhaarNumber}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">PAN Number</span>
-                    <span className="font-mono font-semibold text-[#111B2B]">
-                      {driver.panNumber || 'Not submitted'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t border-slate-100">
-                    <span className="text-[#64748B]">Bank Account</span>
-                    <span className="font-mono font-semibold text-[#111B2B]">
-                      {driver.bankName} · ****{driver.bankAccountNumber.slice(-4)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">Assigned Vehicle</span>
-                    <span className="font-mono font-semibold text-[var(--tg-accent)]">
-                      {assignedVehicle
-                        ? `${assignedVehicle.name} (${assignedVehicle.registrationNumber})`
-                        : driver.assignedVehicleId}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 <button
                   type="button"

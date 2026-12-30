@@ -12,6 +12,8 @@ import {
 import {usePWAInstall} from '../hooks/usePWAInstall';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
 import {useOfflineSync} from '../hooks/useOfflineSync';
+import {BRAND} from '../branding';
+import {AppLogo} from './AppLogo';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'card';
@@ -43,11 +45,9 @@ export function PWAInstallButton({variant = 'header'}: PWAInstallButtonProps) {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[var(--tg-primary)] text-white flex items-center justify-center shrink-0">
-              <Smartphone className="w-4 h-4" />
-            </div>
+            <AppLogo size="md" />
             <div>
-              <h3 className="text-sm font-bold text-[var(--tg-primary)]">Install TravelsGo</h3>
+              <h3 className="text-sm font-bold text-[var(--tg-primary)]">Install {BRAND.appName}</h3>
               <p className="text-[11px] text-[#64748B]">Add to your iPhone or iPad Home Screen</p>
             </div>
           </div>
@@ -78,7 +78,7 @@ export function PWAInstallButton({variant = 'header'}: PWAInstallButtonProps) {
           <li className="flex items-start gap-2">
             <span className="font-mono font-bold text-[var(--tg-accent)]">3.</span>
             <span>
-              Tap <strong>Add</strong> to launch TravelsGo like a native app.
+              Tap <strong>Add</strong> to launch {BRAND.appName} like a native app.
             </span>
           </li>
         </ol>
@@ -111,9 +111,9 @@ export function PWAInstallButton({variant = 'header'}: PWAInstallButtonProps) {
                   {isInstalled
                     ? 'Installed in standalone mode. Offline saves auto-sync once internet returns.'
                     : isInstallable
-                      ? 'Install TravelsGo for offline bookings, OTPs & automatic cloud sync.'
+                      ? `Install ${BRAND.appName} for offline bookings, OTPs & automatic cloud sync.`
                       : isIOS
-                        ? 'Add TravelsGo to your iOS Home Screen via Safari Share menu.'
+                        ? `Add ${BRAND.appName} to your iOS Home Screen via Safari Share menu.`
                         : 'Works offline automatically — all actions save locally and sync when connected.'}
                 </p>
               </div>

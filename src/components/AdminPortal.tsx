@@ -26,7 +26,12 @@ import {
   Handshake,
   TrendingUp,
   Star,
+  Menu,
+  Pencil,
 } from 'lucide-react';
+import {BRAND} from '../branding';
+import {AppLogo} from './AppLogo';
+import {SideDrawer, type DrawerMenuItem} from './SideDrawer';
 import type {
   AppNotification,
   Booking,
@@ -116,6 +121,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 }) => {
   const [section, setSection] = useState<AdminSection>('Overview');
   const [viewMode, setViewMode] = useState<'web' | 'mobile'>('web');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [bookingFilter, setBookingFilter] = useState<string>('All');
   const [lookupQuery, setLookupQuery] = useState('');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
@@ -128,20 +134,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [showAddDriver, setShowAddDriver] = useState(false);
   const [showAddCustomer, setShowAddCustomer] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerUser | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Add Customer form state
+  // Add/Edit Customer form state
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
   const [cEmail, setCEmail] = useState('');
+  const [cPhotoUrl, setCPhotoUrl] = useState('');
   const [cDefaultPickup, setCDefaultPickup] = useState('');
   const [cEmergencyName, setCEmergencyName] = useState('');
   const [cEmergencyPhone, setCEmergencyPhone] = useState('');
   const [cPassword, setCPassword] = useState('demo123');
 
-  // Add Vehicle form state
+  // Add/Edit Vehicle form state
   const [vId, setVId] = useState('');
   const [vReg, setVReg] = useState('');
   const [vName, setVName] = useState('');
@@ -154,6 +164,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [vLuggage, setVLuggage] = useState('6 large bags');
   const [vDesc, setVDesc] = useState('');
   const [vPhotoUrl, setVPhotoUrl] = useState<string>('');
+  const [vStatus, setVStatus] = useState<Vehicle['status']>('Available');
 
   // Add Driver form state
   const [dName, setDName] = useState('');
@@ -175,6 +186,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [setCompanyName, setSetCompanyName] = useState(settings.companyName);
   const [setSupportPhone, setSetSupportPhone] = useState(settings.supportPhone);
   const [setSupportEmail, setSetSupportEmail] = useState(settings.supportEmail);
+  const [setSupportWebsite, setSetSupportWebsite] = useState(
+    settings.supportWebsite || BRAND.website,
+  );
   const [setTwoWayAllowance, setSetTwoWayAllowance] = useState(
     String(settings.twoWayDriverAllowance),
   );
@@ -196,6 +210,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setSetCompanyName(settings.companyName);
     setSetSupportPhone(settings.supportPhone);
     setSetSupportEmail(settings.supportEmail);
+    setSetSupportWebsite(settings.supportWebsite || BRAND.website);
     setSetTwoWayAllowance(String(settings.twoWayDriverAllowance));
     setSetRequireDriverAccept(settings.defaultRequireDriverAccept);
     setSetLiveSim(settings.liveSimulationEnabled);
@@ -232,6 +247,123 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     } catch {
       setErrorMsg('Could not process driver photo. Please try another image.');
     }
+  };
+
+  const handleCustomerPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 480, 0.85);
+      setCPhotoUrl(dataUrl);
+    } catch {
+      setErrorMsg('Could not process customer photo. Please try another image.');
+    }
+  };
+
+  const openAddVehicle = () => {
+    setEditingVehicle(null);
+    setVId('');
+    setVReg('');
+    setVName('');
+    setVType('SUV / MUV');
+    setVYear('2025');
+    setVSeats('7');
+    setVRate('18');
+    setVBase('500');
+    setVFuel('Diesel');
+    setVLuggage('6 large bags');
+    setVDesc('');
+    setVPhotoUrl('');
+    setVStatus('Available');
+    setErrorMsg(null);
+    setShowAddVehicle(true);
+  };
+
+  const openEditVehicle = (v: Vehicle) => {
+    setEditingVehicle(v);
+    setVId(v.id);
+    setVReg(v.registrationNumber);
+    setVName(v.name);
+    setVType(v.type);
+    setVYear(String(v.year));
+    setVSeats(String(v.seats));
+    setVRate(String(v.pricePerKm));
+    setVBase(String(v.baseFare));
+    setVFuel(v.fuelType);
+    setVLuggage(v.luggageCapacity || '');
+    setVDesc(v.description || '');
+    setVPhotoUrl(v.imageUrl || '');
+    setVStatus(v.status);
+    setErrorMsg(null);
+    setShowAddVehicle(true);
+  };
+
+  const openAddDriver = () => {
+    setEditingDriver(null);
+    setDName('');
+    setDPhone('');
+    setDUsername('');
+    setDPassword('');
+    setDPhotoUrl('');
+    setDLicense('');
+    setDAadhaar('');
+    setDPan('');
+    setDBankAcc('');
+    setDBankIfsc('SBIN0001245');
+    setDBankName('State Bank of India');
+    setDVehicleId(vehicles[0]?.id || 'TG-V01');
+    setDSalary('900');
+    setDBonus('300');
+    setErrorMsg(null);
+    setShowAddDriver(true);
+  };
+
+  const openEditDriver = (d: Driver) => {
+    setEditingDriver(d);
+    setDName(d.name);
+    setDPhone(d.phone);
+    setDUsername(d.username);
+    setDPassword('');
+    setDPhotoUrl(d.photoUrl || '');
+    setDLicense(d.licenseNumber);
+    setDAadhaar(d.aadhaarNumber);
+    setDPan(d.panNumber || '');
+    setDBankAcc(d.bankAccountNumber);
+    setDBankIfsc(d.bankIfsc);
+    setDBankName(d.bankName);
+    setDVehicleId(d.assignedVehicleId || vehicles[0]?.id || 'TG-V01');
+    setDSalary(String(d.perTripSalary));
+    setDBonus(String(d.completionBonus));
+    setErrorMsg(null);
+    setShowAddDriver(true);
+  };
+
+  const openAddCustomer = () => {
+    setEditingCustomer(null);
+    setCName('');
+    setCPhone('');
+    setCEmail('');
+    setCPhotoUrl('');
+    setCDefaultPickup('');
+    setCEmergencyName('');
+    setCEmergencyPhone('');
+    setCPassword('demo123');
+    setErrorMsg(null);
+    setShowAddCustomer(true);
+  };
+
+  const openEditCustomer = (c: CustomerUser) => {
+    setEditingCustomer(c);
+    setCName(c.name);
+    setCPhone(c.phone);
+    setCEmail(c.email || '');
+    setCPhotoUrl(c.photoUrl || '');
+    setCDefaultPickup(c.defaultPickup || '');
+    setCEmergencyName(c.emergencyContactName || '');
+    setCEmergencyPhone(c.emergencyContactPhone || '');
+    setCPassword('');
+    setErrorMsg(null);
+    setShowAddCustomer(true);
   };
 
   const activeSosAlerts = useMemo(
@@ -322,6 +454,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setBusy(true);
     setErrorMsg(null);
     try {
+      if (editingVehicle) {
+        const result = await runOrQueueMutation({
+          url: `/api/vehicles/${editingVehicle.id}`,
+          method: 'PATCH',
+          body: {
+            registrationNumber: vReg,
+            name: vName,
+            type: vType,
+            year: Number(vYear),
+            seats: Number(vSeats),
+            pricePerKm: Number(vRate),
+            baseFare: Number(vBase),
+            fuelType: vFuel,
+            luggageCapacity: vLuggage,
+            description: vDesc,
+            imageUrl: vPhotoUrl || undefined,
+            status: vStatus,
+          },
+          label: `Update vehicle ${vName || editingVehicle.id}`,
+          role: 'Admin',
+        });
+        if (!result.ok) {
+          setErrorMsg(result.error || 'Could not update vehicle.');
+          return;
+        }
+        await onRefresh();
+        setShowAddVehicle(false);
+        setEditingVehicle(null);
+        showToast(`Vehicle ${vName} (${editingVehicle.id}) updated.`);
+        return;
+      }
+
       const clientVehicleId = vId.trim() || `TG-V${Date.now().toString().slice(-3)}`;
       const result = await runOrQueueMutation({
         url: '/api/vehicles',
@@ -371,6 +535,42 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setBusy(true);
     setErrorMsg(null);
     try {
+      if (editingDriver) {
+        const result = await runOrQueueMutation({
+          url: `/api/drivers/${editingDriver.id}`,
+          method: 'PATCH',
+          body: {
+            name: dName,
+            phone: dPhone,
+            username: dUsername,
+            password: dPassword.trim() || undefined,
+            photoUrl: dPhotoUrl,
+            licenseNumber: dLicense,
+            aadhaarNumber: dAadhaar,
+            panNumber: dPan.trim(),
+            bankAccountNumber: dBankAcc,
+            bankIfsc: dBankIfsc,
+            bankName: dBankName,
+            assignedVehicleId: dVehicleId,
+            perTripSalary: Number(dSalary),
+            completionBonus: Number(dBonus),
+          },
+          label: `Update driver ${dName}`,
+          role: 'Admin',
+          optimisticKind: 'update-driver',
+          meta: {driverId: editingDriver.id},
+        });
+        if (!result.ok) {
+          setErrorMsg(result.error || 'Could not update driver profile.');
+          return;
+        }
+        await onRefresh();
+        setShowAddDriver(false);
+        setEditingDriver(null);
+        showToast(`Driver ${dName} profile updated.`);
+        return;
+      }
+
       const clientDriverId = `DRV-${Date.now().toString().slice(-4)}`;
       const result = await runOrQueueMutation({
         url: '/api/drivers',
@@ -427,6 +627,36 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setBusy(true);
     setErrorMsg(null);
     try {
+      if (editingCustomer) {
+        const result = await runOrQueueMutation({
+          url: `/api/customers/${editingCustomer.id}`,
+          method: 'PATCH',
+          body: {
+            name: cName,
+            phone: cPhone,
+            email: cEmail,
+            photoUrl: cPhotoUrl,
+            defaultPickup: cDefaultPickup,
+            emergencyContactName: cEmergencyName,
+            emergencyContactPhone: cEmergencyPhone,
+            password: cPassword.trim() || undefined,
+          },
+          label: `Update customer ${cName}`,
+          role: 'Admin',
+          optimisticKind: 'update-customer',
+          meta: {customerId: editingCustomer.id},
+        });
+        if (!result.ok) {
+          setErrorMsg(result.error || 'Could not update customer profile.');
+          return;
+        }
+        await onRefresh();
+        setShowAddCustomer(false);
+        setEditingCustomer(null);
+        showToast(`Customer ${cName} profile updated.`);
+        return;
+      }
+
       const clientCustomerId = `CUST-${Date.now().toString().slice(-4)}`;
       const result = await runOrQueueMutation({
         url: '/api/customers',
@@ -436,6 +666,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           name: cName,
           phone: cPhone,
           email: cEmail,
+          photoUrl: cPhotoUrl || undefined,
           defaultPickup: cDefaultPickup,
           emergencyContactName: cEmergencyName,
           emergencyContactPhone: cEmergencyPhone,
@@ -455,6 +686,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setCName('');
       setCPhone('');
       setCEmail('');
+      setCPhotoUrl('');
       setCDefaultPickup('');
       setCEmergencyName('');
       setCEmergencyPhone('');
@@ -481,6 +713,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           companyName: setCompanyName,
           supportPhone: setSupportPhone,
           supportEmail: setSupportEmail,
+          supportWebsite: setSupportWebsite.trim() || BRAND.website,
           twoWayDriverAllowance: Number(setTwoWayAllowance) || 0,
           defaultRequireDriverAccept: setRequireDriverAccept,
           liveSimulationEnabled: setLiveSim,
@@ -581,18 +814,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       </div>
     );
 
-  const renderSettingsForm = () => (
+  const renderSettingsForm = (compact = false) => (
     <form onSubmit={handleSaveSettings} className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+      <div
+        className={`bg-white border border-slate-200 rounded-2xl space-y-4 ${
+          compact ? 'p-4' : 'p-5'
+        }`}
+      >
         <div>
           <h3 className="font-display text-base font-bold text-[#111B2B]">
-            Company Profile & Support
+            Company Profile &amp; Support
           </h3>
           <p className="text-xs text-[#64748B]">
-            Shown across Customer Website & App, Driver App, and Super App
+            Shown across Customer Website &amp; App, Driver App, and Super Admin
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div
+          className={`grid gap-3 ${
+            compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+          }`}
+        >
           <div>
             <label className="text-xs font-semibold text-[#475569] block mb-1">
               Travels Company Name
@@ -607,7 +848,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
           <div>
             <label className="text-xs font-semibold text-[#475569] block mb-1">
-              Support Helpline
+              WhatsApp / Helpline
             </label>
             <input
               type="tel"
@@ -627,6 +868,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
             />
           </div>
+          <div>
+            <label className="text-xs font-semibold text-[#475569] block mb-1">
+              Website URL
+            </label>
+            <input
+              type="url"
+              value={setSupportWebsite}
+              onChange={(e) => setSetSupportWebsite(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -637,17 +889,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         subtitle="Applies immediately across portals. Save settings below to set this as the company default."
       />
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+      <div
+        className={`bg-white border border-slate-200 rounded-2xl space-y-4 ${
+          compact ? 'p-4' : 'p-5'
+        }`}
+      >
         <div>
           <h3 className="font-display text-base font-bold text-[#111B2B]">
-            Fare & Dispatch Rules
+            Fare &amp; Dispatch Rules
           </h3>
           <p className="text-xs text-[#64748B]">
             Controls two-way allowance, driver confirmation workflow, and live tracking updates
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          className={`grid gap-3.5 ${
+            compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
+          }`}
+        >
           <div>
             <label className="text-xs font-semibold text-[#475569] block mb-1">
               Two-Way Driver Allowance (₹)
@@ -697,7 +957,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono text-xs font-semibold"
             />
           </div>
-          <div className="sm:col-span-2">
+          <div className={compact ? '' : 'sm:col-span-2'}>
             <label className="text-xs font-semibold text-[#475569] block mb-1">
               Company Office Address (for Vehicle Inspection Drop-ins)
             </label>
@@ -709,7 +969,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs"
             />
           </div>
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className={compact ? '' : 'sm:col-span-2 lg:col-span-3'}>
             <label className="text-xs font-semibold text-[#475569] block mb-1">
               Change Super Admin Password (Optional)
             </label>
@@ -724,7 +984,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
 
         <div className="space-y-2.5 pt-2 border-t border-slate-100">
-          <label className="flex items-center justify-between text-xs cursor-pointer">
+          <label className="flex items-start justify-between gap-3 text-xs cursor-pointer">
             <span className="font-medium text-[#111B2B]">
               Default dispatch to Driver&apos;s Waiting Queue (require driver confirm/cancel)
             </span>
@@ -732,10 +992,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               type="checkbox"
               checked={setRequireDriverAccept}
               onChange={(e) => setSetRequireDriverAccept(e.target.checked)}
-              className="w-4 h-4 accent-[var(--tg-accent)]"
+              className="w-4 h-4 accent-[var(--tg-accent)] shrink-0 mt-0.5"
             />
           </label>
-          <label className="flex items-center justify-between text-xs cursor-pointer">
+          <label className="flex items-start justify-between gap-3 text-xs cursor-pointer">
             <span className="font-medium text-[#111B2B]">
               Auto-advance active On Trip GPS progress in demo
             </span>
@@ -743,18 +1003,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               type="checkbox"
               checked={setLiveSim}
               onChange={(e) => setSetLiveSim(e.target.checked)}
-              className="w-4 h-4 accent-[var(--tg-accent)]"
+              className="w-4 h-4 accent-[var(--tg-accent)] shrink-0 mt-0.5"
             />
           </label>
         </div>
 
         <PWAInstallButton variant="card" />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div
+          className={`flex gap-3 pt-2 ${
+            compact ? 'flex-col-reverse items-stretch' : 'flex-wrap items-center justify-between'
+          }`}
+        >
           <button
             type="button"
             onClick={onResetDemo}
-            className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-[#64748B] hover:text-[#DC2626] hover:border-red-200 flex items-center gap-1.5 cursor-pointer"
+            className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-[#64748B] hover:text-[#DC2626] hover:border-red-200 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Demo Data</span>
@@ -763,7 +1027,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <button
             type="submit"
             disabled={busy}
-            className="h-10 px-5 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer"
+            className="h-10 px-5 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{busy ? 'Saving...' : 'Save Settings'}</span>
@@ -773,15 +1037,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     </form>
   );
 
-  const renderLiveVehicleLookup = () => (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
+  const renderLiveVehicleLookup = (compact = false) => (
+    <div
+      className={`bg-white border border-slate-200 rounded-2xl space-y-3 ${
+        compact ? 'p-3.5' : 'p-4 sm:p-5'
+      }`}
+    >
+      <div
+        className={`flex gap-2 ${
+          compact ? 'flex-col' : 'flex-col sm:flex-row sm:items-center justify-between'
+        }`}
+      >
+        <div className="min-w-0">
           <h3 className="font-display text-sm font-bold text-[#111B2B]">
             Live Vehicle Number / ID Lookup
           </h3>
           <p className="text-xs text-[#64748B]">
-            Enter a vehicle number or ID (e.g. TG-V02 or TN 67 AB 1234) to check route, year & live status
+            Enter a vehicle ID (e.g. TG-V02 or TN 67 AB 1234) to check route &amp; status
           </p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -828,16 +1100,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             lookupResults.map(({vehicle, activeTrip, driver}) => (
               <div
                 key={vehicle.id}
-                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className={`p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex gap-3 min-w-0 ${
+                  compact ? 'flex-col' : 'flex-col sm:flex-row sm:items-center justify-between'
+                }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3 min-w-0">
                   <img
                     src={vehicle.imageUrl}
                     alt={vehicle.name}
-                    className="w-16 h-12 rounded-lg object-cover bg-white border border-slate-200 shrink-0"
+                    className={`rounded-lg object-cover bg-white border border-slate-200 shrink-0 ${
+                      compact ? 'w-14 h-11' : 'w-16 h-12'
+                    }`}
                   />
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-mono text-xs font-bold text-[var(--tg-accent)]">
                         {vehicle.id}
                       </span>
@@ -845,12 +1121,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         {vehicle.registrationNumber}
                       </span>
                       <span className="text-xs text-[#64748B]">·</span>
-                      <span className="text-xs font-semibold text-[#111B2B]">
+                      <span className="text-xs font-semibold text-[#111B2B] break-words">
                         {vehicle.name} ({vehicle.year})
                       </span>
                     </div>
-                    <p className="text-xs text-[#475569] flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#14845A]" />
+                    <p className="text-xs text-[#475569] flex items-start gap-1.5 break-words">
+                      <MapPin className="w-3.5 h-3.5 text-[#14845A] shrink-0 mt-0.5" />
                       <span>
                         Route: <strong>{activeTrip ? `${activeTrip.from} → ${activeTrip.to}` : vehicle.currentRoute}</strong>
                         {' · '}
@@ -859,7 +1135,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     </p>
                   </div>
                 </div>
-                <div className="text-left sm:text-right shrink-0">
+                <div className={`${compact ? 'flex items-center justify-between gap-2' : 'text-left sm:text-right shrink-0'}`}>
                   <span
                     className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${
                       vehicle.status === 'On Trip'
@@ -871,7 +1147,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   >
                     {vehicle.status}
                   </span>
-                  <p className="text-[11px] text-[#64748B] mt-1">
+                  <p className="text-[11px] text-[#64748B] truncate">
                     Driver: {activeTrip?.driverName || driver?.name || 'Unassigned'}
                   </p>
                 </div>
@@ -883,28 +1159,139 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     </div>
   );
 
-  const renderMobileFrame = () => (
-    <MobileStandFrame deviceLabel="Super App">
-      <div className="flex flex-col flex-1 min-h-0">
-      <div className="bg-white px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <p className="text-[11px] font-medium text-[#64748B]">Super App Mobile</p>
-          <h2 className="font-display text-base font-bold text-[#111B2B]">
-            {settings.companyName} Control
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="text-xs font-semibold text-[#DC2626] cursor-pointer"
-        >
-          Sign Out
-        </button>
-      </div>
+  const adminDrawerItems: DrawerMenuItem[] = [
+    {id: 'Overview', label: 'Overview', icon: LayoutGrid},
+    {
+      id: 'Bookings',
+      label: 'Bookings',
+      icon: ReceiptText,
+      count: stats.pending,
+      highlight: stats.pending > 0,
+    },
+    {id: 'Fleet', label: 'Fleet Vehicles', icon: CarFront, count: vehicles.length},
+    {
+      id: 'OwnerFleet',
+      label: 'Owner Fleet',
+      icon: Handshake,
+      count: pendingOwnerRequestsCount,
+      highlight: pendingOwnerRequestsCount > 0,
+    },
+    {id: 'Drivers', label: 'Drivers', icon: Users, count: drivers.length},
+    {id: 'Customers', label: 'Customers', icon: UserCheck, count: customers.length},
+    {id: 'Finance', label: 'Finance & Pricing', icon: TrendingUp},
+    {id: 'Settings', label: 'Settings', icon: Settings},
+  ];
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+  const sectionTitleMap: Record<AdminSection, string> = {
+    Overview: 'Overview',
+    Bookings: 'Bookings',
+    Fleet: 'Fleet Vehicles',
+    OwnerFleet: 'Owner Fleet',
+    Drivers: 'Drivers',
+    Customers: 'Customers',
+    Finance: 'Finance & Pricing',
+    Settings: 'Settings',
+  };
+
+  const renderAdminDrawer = (subtitle: string) => (
+    <SideDrawer
+      open={drawerOpen}
+      onClose={() => setDrawerOpen(false)}
+      title={settings.companyName}
+      subtitle={subtitle}
+      items={adminDrawerItems}
+      activeId={section}
+      onSelect={(id) => setSection(id as AdminSection)}
+      onSignOut={onSignOut}
+    />
+  );
+
+  const renderMobileFrame = () => (
+    <MobileStandFrame
+      deviceLabel="Super Admin App"
+      overlay={renderAdminDrawer('Super Admin App')}
+    >
+      <div className="relative flex flex-col flex-1 min-h-0">
+
+        <div className="bg-white px-3 py-2.5 min-h-[66px] border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[#0F172A] flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <AppLogo size="xs" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium text-[#64748B] truncate leading-tight">
+                Super Admin
+              </p>
+              <h2 className="font-display text-sm font-bold text-[#111B2B] truncate leading-tight">
+                {sectionTitleMap[section]}
+              </h2>
+            </div>
+          </div>
+          {(section === 'Customers' || section === 'Fleet' || section === 'Drivers') && (
+            <button
+              type="button"
+              onClick={() =>
+                section === 'Customers'
+                  ? openAddCustomer()
+                  : section === 'Fleet'
+                    ? openAddVehicle()
+                    : openAddDriver()
+              }
+              className="h-9 px-3 rounded-xl bg-[var(--tg-accent)] text-white text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>
+                {section === 'Customers' ? 'User' : section === 'Fleet' ? 'Car' : 'Driver'}
+              </span>
+            </button>
+          )}
+        </div>
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-3.5 space-y-4">
         {section === 'Overview' && (
           <>
+            {activeSosAlerts.length > 0 && (
+              <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-[#DC2626] font-display text-xs font-bold">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>SOS Emergency Alerts ({activeSosAlerts.length})</span>
+                </div>
+                {activeSosAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className="bg-white border border-red-200/80 rounded-xl p-2.5 space-y-2 text-xs"
+                  >
+                    <p className="font-bold text-[#111B2B]">
+                      {alert.customerName} · {alert.location}
+                    </p>
+                    <p className="text-[#475569] text-[11px]">{alert.message}</p>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`tel:${alert.customerPhone}`}
+                        className="flex-1 text-center py-1.5 rounded-lg bg-slate-100 text-[#111B2B] font-semibold"
+                      >
+                        Call
+                      </a>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleResolveSos(alert.id)}
+                        className="flex-1 py-1.5 rounded-lg bg-[#DC2626] text-white font-semibold cursor-pointer"
+                      >
+                        Resolve
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2.5">
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
                 <p className="text-[11px] text-[#64748B]">Total Bookings</p>
@@ -913,9 +1300,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </p>
               </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-                <p className="text-[11px] text-[#64748B]">Drivers Assigned</p>
-                <p className="font-mono text-2xl font-bold text-[var(--tg-accent)] tabular-nums mt-1">
-                  {stats.assigned}
+                <p className="text-[11px] text-[#64748B]">Pending Dispatch</p>
+                <p className="font-mono text-2xl font-bold text-[#C77B19] tabular-nums mt-1">
+                  {stats.pending}
                 </p>
               </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
@@ -932,7 +1319,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            {renderLiveVehicleLookup()}
+            {renderLiveVehicleLookup(true)}
 
             <LiveRouteMap
               fleetMode
@@ -988,7 +1375,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <div className="space-y-3">
             <button
               type="button"
-              onClick={() => setShowAddVehicle(true)}
+              onClick={openAddVehicle}
               className="w-full h-11 rounded-xl bg-[var(--tg-accent)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1003,19 +1390,27 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   src={v.imageUrl}
                   alt={v.name}
                   referrerPolicy="no-referrer"
-                  className="w-16 h-14 rounded-xl object-cover bg-slate-100"
+                  className="w-16 h-14 rounded-xl object-cover bg-slate-100 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="font-mono text-[11px] font-bold text-[var(--tg-accent)]">
+                  <p className="font-mono text-[11px] font-bold text-[var(--tg-accent)] truncate">
                     {v.id} · {v.registrationNumber}
                   </p>
                   <p className="text-sm font-bold text-[#111B2B] truncate">
                     {v.name} ({v.year})
                   </p>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#64748B] truncate">
                     ₹{v.pricePerKm}/km · {v.status}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => openEditVehicle(v)}
+                  aria-label={`Edit ${v.name}`}
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-[var(--tg-accent-soft)] text-[#475569] hover:text-[var(--tg-accent)] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
               </div>
             ))}
           </div>
@@ -1025,7 +1420,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <div className="space-y-3">
             <button
               type="button"
-              onClick={() => setShowAddDriver(true)}
+              onClick={openAddDriver}
               className="w-full h-11 rounded-xl bg-[var(--tg-accent)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
@@ -1034,14 +1429,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             {drivers.map((d) => (
               <div
                 key={d.id}
-                className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-3"
+                className="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3"
               >
                 {renderDriverAvatar(d, 'w-11 h-11')}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-[#111B2B] truncate">{d.name}</p>
                     <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${
                         d.availability === 'Free'
                           ? 'bg-emerald-50 text-[#14845A]'
                           : 'bg-amber-50 text-[#C77B19]'
@@ -1053,9 +1448,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <p className="font-mono text-[11px] text-[#64748B] truncate">
                     @{d.username} · DL: {d.licenseNumber}
                   </p>
-                  <p className="text-xs text-[#475569] tabular-nums">
-                    Wallet: {formatMoney(d.walletBalance)}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-[#475569] tabular-nums">
+                      Wallet: {formatMoney(d.walletBalance)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openEditDriver(d)}
+                      className="text-[11px] font-semibold text-[var(--tg-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -1066,7 +1471,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <div className="space-y-3">
             <button
               type="button"
-              onClick={() => setShowAddCustomer(true)}
+              onClick={openAddCustomer}
               className="w-full h-11 rounded-xl bg-[var(--tg-accent)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
@@ -1077,21 +1482,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               return (
                 <div
                   key={c.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-4 space-y-1.5"
+                  className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-[#111B2B] truncate">{c.name}</p>
-                    <span className="font-mono text-[11px] font-semibold text-[var(--tg-accent)]">
+                  <div className="flex items-center gap-2.5">
+                    {c.photoUrl ? (
+                      <img
+                        src={c.photoUrl}
+                        alt={c.name}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-[var(--tg-accent-soft)] text-[var(--tg-accent)] flex items-center justify-center font-display font-bold text-xs shrink-0">
+                        {c.name.charAt(0)}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-[#111B2B] truncate">{c.name}</p>
+                      <p className="text-xs text-[#475569] font-mono truncate">{c.phone}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openEditCustomer(c)}
+                      aria-label={`Edit ${c.name}`}
+                      className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-[var(--tg-accent-soft)] text-[#475569] hover:text-[var(--tg-accent)] flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] pt-1 border-t border-slate-100">
+                    <span className="truncate">{c.email || c.defaultPickup || c.id}</span>
+                    <span className="font-mono font-semibold text-[var(--tg-accent)] shrink-0">
                       {tripCount} trips
                     </span>
                   </div>
-                  <p className="text-xs text-[#475569] font-mono">{c.phone}</p>
-                  {c.email && <p className="text-[11px] text-[#64748B] truncate">{c.email}</p>}
-                  {c.defaultPickup && (
-                    <p className="text-[11px] text-[#64748B] truncate">
-                      Pickup: {c.defaultPickup}
-                    </p>
-                  )}
                   {c.syncPending && (
                     <p className="text-[10px] font-semibold text-[#C77B19]">
                       Saved offline — pending sync
@@ -1105,6 +1528,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
         {section === 'OwnerFleet' && (
           <AdminOwnerFleetPanel
+            compact
             ownerRequests={ownerRequests}
             ownerPayouts={ownerPayouts}
             bookings={bookings}
@@ -1116,6 +1540,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
         {section === 'Finance' && (
           <AdminFinancePanel
+            compact
             bookings={bookings}
             rentalPackages={rentalPackages}
             coupons={coupons}
@@ -1126,20 +1551,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           />
         )}
 
-        {section === 'Settings' && renderSettingsForm()}
+        {section === 'Settings' && renderSettingsForm(true)}
       </div>
 
-      <nav className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 flex items-center overflow-x-auto h-16 shrink-0 px-1">
+      <nav className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 grid grid-cols-5 h-16 shrink-0">
         {(
           [
             {id: 'Overview', icon: LayoutGrid, label: 'Home'},
-            {id: 'Bookings', icon: ReceiptText, label: 'Trips'},
+            {id: 'Bookings', icon: ReceiptText, label: 'Bookings'},
             {id: 'Fleet', icon: CarFront, label: 'Fleet'},
-            {id: 'OwnerFleet', icon: Handshake, label: 'Owners'},
             {id: 'Drivers', icon: Users, label: 'Drivers'},
-            {id: 'Customers', icon: UserCheck, label: 'Users'},
             {id: 'Finance', icon: TrendingUp, label: 'Finance'},
-            {id: 'Settings', icon: Settings, label: 'Setup'},
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -1149,17 +1571,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`relative min-w-[54px] flex-1 h-full flex flex-col items-center justify-center gap-1 cursor-pointer shrink-0 ${
-                active ? 'text-[var(--tg-accent)]' : 'text-[#64748B]'
+              className={`relative h-full flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                active ? 'text-[var(--tg-accent)]' : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 w-7 h-0.5 rounded-b-full bg-[var(--tg-accent)]"
+                  className="absolute top-0 w-8 h-0.5 rounded-b-full bg-[var(--tg-accent)]"
                 />
               )}
-              <Icon className="w-4 h-4" />
+              <Icon className="w-[18px] h-[18px]" />
               <span className="text-[10px] font-semibold whitespace-nowrap">{item.label}</span>
             </button>
           );
@@ -1170,7 +1592,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-md">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1204,7 +1626,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
-              <span>Super App</span>
+              <span>Super Admin App</span>
             </button>
           </div>
           <span className="hidden md:inline text-xs text-[#64748B]">
@@ -1223,58 +1645,43 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         <MonitorStandFrame
           brandLabel={`${settings.companyName} Operations`}
           pageUrl={`https://admin.${settings.companyName.toLowerCase().replace(/\s+/g, '')}.app/${section.toLowerCase()}`}
+          overlay={renderAdminDrawer('Super Admin Console')}
         >
-          <div className="space-y-5 min-h-full flex flex-col justify-between">
+          <div className="min-h-full flex flex-col justify-between space-y-5">
             <div className="space-y-5">
-              {/* Website 3-Zone Top Header Navigation Bar */}
-              <header className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => setSection('Overview')}
-                  className="font-display text-sm font-extrabold tracking-tight text-[var(--tg-primary)] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {settings.companyName} Admin
-                </button>
+              {/* Clean Super Admin Top Header — Menu button opens slide-out side drawer */}
+              <header className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    aria-label="Open navigation menu"
+                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[#0F172A] flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSection('Overview')}
+                    className="flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                  >
+                    <AppLogo size="sm" />
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-extrabold tracking-tight text-[var(--tg-primary)] truncate leading-tight">
+                        {settings.companyName} · Super Admin
+                      </p>
+                      <p className="text-[11px] font-medium text-[#64748B] truncate leading-tight mt-0.5">
+                        {sectionTitleMap[section]}
+                      </p>
+                    </div>
+                  </button>
+                </div>
 
-                <nav className="flex items-center gap-3.5 sm:gap-4 overflow-x-auto">
-                  {(
-                    [
-                      {id: 'Overview', label: 'Overview'},
-                      {id: 'Bookings', label: `Bookings (${stats.pending})`},
-                      {id: 'Fleet', label: `Fleet (${vehicles.length})`},
-                      {
-                        id: 'OwnerFleet',
-                        label: `Owner Fleet${pendingOwnerRequestsCount > 0 ? ` (${pendingOwnerRequestsCount})` : ''}`,
-                      },
-                      {id: 'Drivers', label: `Drivers (${drivers.length})`},
-                      {id: 'Customers', label: `Customers (${customers.length})`},
-                      {id: 'Finance', label: 'Finance'},
-                      {id: 'Settings', label: 'Settings'},
-                    ] as const
-                  ).map((item) => {
-                    const active = section === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSection(item.id)}
-                        className={`py-1 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
-                          active
-                            ? 'border-[var(--tg-accent)] text-[var(--tg-accent)]'
-                            : 'border-transparent text-[#475569] hover:text-[#0F172A]'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="h-8 px-2.5 text-xs font-semibold text-[#64748B] hover:text-[#DC2626] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="h-9 px-3 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Sign Out
                   </button>
@@ -1282,12 +1689,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     type="button"
                     onClick={() =>
                       section === 'Customers'
-                        ? setShowAddCustomer(true)
+                        ? openAddCustomer()
                         : section === 'Fleet'
-                          ? setShowAddVehicle(true)
-                          : setShowAddDriver(true)
+                          ? openAddVehicle()
+                          : openAddDriver()
                     }
-                    className="h-8 px-3.5 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     {section === 'Customers'
                       ? '+ Add Customer'
@@ -1363,14 +1770,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setShowAddCustomer(true)}
+                            onClick={openAddCustomer}
                             className="px-3.5 py-2 rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
                             + Add Customer
                           </button>
                           <button
                             type="button"
-                            onClick={() => setShowAddVehicle(true)}
+                            onClick={openAddVehicle}
                             className="px-3.5 py-2 rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
                             + Add Vehicle
@@ -1687,7 +2094,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowAddVehicle(true)}
+                      onClick={openAddVehicle}
                       className="h-9 px-3.5 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
@@ -1737,9 +2144,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               {v.type} · {v.seats} seats · ₹{v.pricePerKm}/km
                             </p>
                           </div>
-                          <p className="text-[11px] text-[#475569] pt-2 border-t border-slate-100 truncate">
-                            {v.currentRoute}
-                          </p>
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                            <p className="text-[11px] text-[#475569] truncate min-w-0">
+                              {v.currentRoute}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => openEditVehicle(v)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[var(--tg-accent-soft)] text-[#111B2B] hover:text-[var(--tg-accent)] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1761,7 +2178,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShowAddDriver(true)}
+                    onClick={openAddDriver}
                     className="h-9 px-3.5 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
@@ -1777,7 +2194,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <th className="py-2.5 pr-3 font-semibold">Documents (DL / Aadhaar / PAN)</th>
                         <th className="py-2.5 pr-3 font-semibold">Bank Account</th>
                         <th className="py-2.5 pr-3 font-semibold">Availability</th>
-                        <th className="py-2.5 text-right font-semibold">Trip Pay / Wallet</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">Trip Pay / Wallet</th>
+                        <th className="py-2.5 text-right font-semibold">Edit</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1825,7 +2243,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               {d.tripsCompleted} trips done
                             </p>
                           </td>
-                          <td className="py-3 text-right align-top font-mono tabular-nums">
+                          <td className="py-3 pr-3 text-right align-top font-mono tabular-nums">
                             <p className="font-bold text-[#14845A] flex items-center justify-end gap-1">
                               <Wallet className="w-3.5 h-3.5" />
                               <span>{formatMoney(d.walletBalance)}</span>
@@ -1833,6 +2251,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <p className="text-[11px] text-[#64748B] mt-0.5">
                               Pay: {formatMoney(d.perTripSalary)} + {formatMoney(d.completionBonus)}
                             </p>
+                          </td>
+                          <td className="py-3 text-right align-top">
+                            <button
+                              type="button"
+                              onClick={() => openEditDriver(d)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-[var(--tg-accent-soft)] text-[#111B2B] hover:text-[var(--tg-accent)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -1855,7 +2283,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShowAddCustomer(true)}
+                    onClick={openAddCustomer}
                     className="h-9 px-3.5 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
@@ -1871,7 +2299,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <th className="py-2.5 pr-3 font-semibold">Contact</th>
                         <th className="py-2.5 pr-3 font-semibold">Default Pickup</th>
                         <th className="py-2.5 pr-3 font-semibold">Emergency Contact</th>
-                        <th className="py-2.5 text-right font-semibold">Trips</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">Trips</th>
+                        <th className="py-2.5 text-right font-semibold">Edit</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1881,9 +2310,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           <tr key={c.id} className="hover:bg-slate-50/60">
                             <td className="py-3 pr-3 align-top">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-[var(--tg-accent-soft)] text-[var(--tg-accent)] flex items-center justify-center font-display font-bold text-xs shrink-0">
-                                  {c.name.charAt(0)}
-                                </div>
+                                {c.photoUrl ? (
+                                  <img
+                                    src={c.photoUrl}
+                                    alt={c.name}
+                                    className="w-9 h-9 rounded-xl object-cover border border-slate-200 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-xl bg-[var(--tg-accent-soft)] text-[var(--tg-accent)] flex items-center justify-center font-display font-bold text-xs shrink-0">
+                                    {c.name.charAt(0)}
+                                  </div>
+                                )}
                                 <div>
                                   <p className="font-bold text-[#111B2B]">{c.name}</p>
                                   <p className="font-mono text-[11px] text-[#64748B]">{c.id}</p>
@@ -1924,8 +2361,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 '—'
                               )}
                             </td>
-                            <td className="py-3 text-right align-top font-mono font-bold text-[var(--tg-accent)] tabular-nums">
+                            <td className="py-3 pr-3 text-right align-top font-mono font-bold text-[var(--tg-accent)] tabular-nums">
                               {tripCount}
+                            </td>
+                            <td className="py-3 text-right align-top">
+                              <button
+                                type="button"
+                                onClick={() => openEditCustomer(c)}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-[var(--tg-accent-soft)] text-[#111B2B] hover:text-[var(--tg-accent)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
                             </td>
                           </tr>
                         );
@@ -1962,14 +2409,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 {section === 'Settings' && renderSettingsForm()}
               </main>
             </div>
-
-            <footer className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
-              <span>{settings.companyName} · Super Admin Web Portal</span>
-              <div className="flex items-center gap-4">
-                <span>Helpline: {settings.supportPhone}</span>
-                <span>{settings.supportEmail}</span>
-              </div>
-            </footer>
           </div>
         </MonitorStandFrame>
       )}
@@ -2068,11 +2507,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#111B2B]">
-                Register Company Vehicle
+                {editingVehicle
+                  ? `Edit Vehicle (${editingVehicle.id})`
+                  : 'Register Company Vehicle'}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowAddVehicle(false)}
+                onClick={() => {
+                  setShowAddVehicle(false);
+                  setEditingVehicle(null);
+                }}
                 className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -2128,10 +2572,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </label>
                 <input
                   type="text"
+                  disabled={Boolean(editingVehicle)}
                   value={vId}
                   onChange={(e) => setVId(e.target.value)}
                   placeholder="e.g. TG-V05"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono disabled:bg-slate-100 disabled:text-[#64748B]"
                 />
               </div>
               <div>
@@ -2261,6 +2706,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               />
             </div>
 
+            {editingVehicle && (
+              <div>
+                <label className="text-xs font-semibold text-[#475569] block mb-1">
+                  Vehicle Status
+                </label>
+                <select
+                  value={vStatus}
+                  onChange={(e) => setVStatus(e.target.value as Vehicle['status'])}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value="Available">Available</option>
+                  <option value="Assigned">Assigned</option>
+                  <option value="On Trip">On Trip</option>
+                  <option value="Maintenance">Maintenance</option>
+                </select>
+              </div>
+            )}
+
             {errorMsg && <p className="text-xs text-[#DC2626]">{errorMsg}</p>}
 
             <button
@@ -2268,7 +2731,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               disabled={busy}
               className="w-full h-11 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold cursor-pointer"
             >
-              Save & List Vehicle in Customer App
+              {busy
+                ? 'Saving...'
+                : editingVehicle
+                  ? 'Save Vehicle Changes'
+                  : 'Save & List Vehicle in Customer App'}
             </button>
           </form>
         </div>
@@ -2284,15 +2751,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#111B2B]">
-                  Register Driver & Create Login
+                  {editingDriver
+                    ? `Edit Driver (${editingDriver.id})`
+                    : 'Register Driver & Create Login'}
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Driver uses the username & password you create here to sign into the Driver App
+                  {editingDriver
+                    ? 'Update driver details, KYC, bank payout info, or reset password'
+                    : 'Driver uses the username & password you create here to sign into the Driver App'}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddDriver(false)}
+                onClick={() => {
+                  setShowAddDriver(false);
+                  setEditingDriver(null);
+                }}
                 className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -2386,14 +2860,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
               <div>
                 <label className="text-xs font-semibold text-[var(--tg-accent)] block mb-1">
-                  Driver Password *
+                  {editingDriver ? 'New Password (Optional)' : 'Driver Password *'}
                 </label>
                 <input
                   type="text"
-                  required
+                  required={!editingDriver}
                   value={dPassword}
                   onChange={(e) => setDPassword(e.target.value)}
-                  placeholder="1234"
+                  placeholder={editingDriver ? 'Leave blank to keep current' : '1234'}
                   className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-mono"
                 />
               </div>
@@ -2526,7 +3000,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               disabled={busy}
               className="w-full h-11 rounded-xl bg-[var(--tg-primary)] text-white text-xs font-semibold cursor-pointer"
             >
-              Register Driver & Activate Credentials
+              {busy
+                ? 'Saving...'
+                : editingDriver
+                  ? 'Save Driver Changes'
+                  : 'Register Driver & Activate Credentials'}
             </button>
           </form>
         </div>
@@ -2542,19 +3020,65 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#111B2B]">
-                  Add New Customer
+                  {editingCustomer
+                    ? `Edit Customer (${editingCustomer.id})`
+                    : 'Add New Customer'}
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Customer can sign in across both Customer Website and Mobile App
+                  {editingCustomer
+                    ? 'Update contact, pickup city, emergency details, photo, or password'
+                    : 'Customer can sign in across both Customer Website and Mobile App'}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddCustomer(false)}
+                onClick={() => {
+                  setShowAddCustomer(false);
+                  setEditingCustomer(null);
+                }}
                 className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            {/* Customer Profile Photo Upload */}
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                {cPhotoUrl ? (
+                  <img
+                    src={cPhotoUrl}
+                    alt="Customer preview"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Camera className="w-5 h-5 text-slate-400" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0 space-y-1">
+                <p className="text-xs font-semibold text-[#111B2B]">Customer Photo</p>
+                <div className="flex items-center gap-2">
+                  <label className="px-3 py-1.5 rounded-lg bg-[var(--tg-accent)] text-white text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{cPhotoUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCustomerPhotoChange}
+                      className="hidden"
+                    />
+                  </label>
+                  {cPhotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCPhotoUrl('')}
+                      className="text-[11px] font-semibold text-[#DC2626] cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -2601,13 +3125,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
               <div>
                 <label className="text-xs font-semibold text-[#475569] block mb-1">
-                  Login Password
+                  {editingCustomer ? 'New Password (Optional)' : 'Login Password'}
                 </label>
                 <input
                   type="text"
                   value={cPassword}
                   onChange={(e) => setCPassword(e.target.value)}
-                  placeholder="demo123"
+                  placeholder={editingCustomer ? 'Leave blank to keep' : 'demo123'}
                   className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono"
                 />
               </div>
@@ -2660,7 +3184,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               disabled={busy}
               className="w-full h-11 rounded-xl bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold cursor-pointer"
             >
-              {busy ? 'Saving...' : 'Save Customer Account'}
+              {busy
+                ? 'Saving...'
+                : editingCustomer
+                  ? 'Save Customer Changes'
+                  : 'Save Customer Account'}
             </button>
           </form>
         </div>
