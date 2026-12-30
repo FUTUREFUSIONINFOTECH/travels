@@ -382,7 +382,7 @@ export default function App() {
       </header>
 
       {!isRoleAuthenticated ? (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
           <main className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center">
             <div className="space-y-6">
               <div className="space-y-3.5">

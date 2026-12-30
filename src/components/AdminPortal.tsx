@@ -1592,7 +1592,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
+    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-md">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1647,8 +1647,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           pageUrl={`https://admin.${settings.companyName.toLowerCase().replace(/\s+/g, '')}.app/${section.toLowerCase()}`}
           overlay={renderAdminDrawer('Super Admin Console')}
         >
-          <div className="min-h-full flex flex-col justify-between space-y-5">
-            <div className="space-y-5">
+          <div className="w-full min-w-0 min-h-full flex flex-col justify-between space-y-5">
+            <div className="space-y-5 min-w-0">
               {/* Clean Super Admin Top Header — Menu button opens slide-out side drawer */}
               <header className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">

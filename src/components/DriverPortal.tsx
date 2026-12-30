@@ -462,7 +462,7 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
     );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />

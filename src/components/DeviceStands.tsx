@@ -80,39 +80,41 @@ export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
   overlay,
 }) => {
   return (
-    <div className="w-full flex flex-col items-center">
-      {/* Studio Widescreen Desktop Monitor Display Housing */}
-      <div className="w-full rounded-t-[16px] rounded-b-[12px] bg-gradient-to-b from-[#1D222D] via-[#0F1218] to-[#080A0E] px-2 pt-2 pb-1.5 sm:px-2.5 sm:pt-2 sm:pb-2 border border-[#2F3647]/90 shadow-[0_24px_56px_-18px_rgba(15,23,42,0.5),inset_0_1px_0_rgba(255,255,255,0.12)]">
+    <div className="w-full max-w-[1160px] mx-auto flex flex-col items-center shrink-0 min-w-0">
+      {/* Studio Widescreen Desktop Monitor Display Housing — strict fixed size across all menus */}
+      <div className="w-full rounded-t-[16px] rounded-b-[12px] bg-gradient-to-b from-[#1D222D] via-[#0F1218] to-[#080A0E] px-2 pt-2 pb-1.5 sm:px-2.5 sm:pt-2 sm:pb-2 border border-[#2F3647]/90 shadow-[0_24px_56px_-18px_rgba(15,23,42,0.5),inset_0_1px_0_rgba(255,255,255,0.12)] min-w-0 shrink-0">
         {/* Top Bezel Camera Dot */}
-        <div className="flex items-center justify-center pb-1.5">
+        <div className="flex items-center justify-center pb-1.5 shrink-0">
           <div className="w-1.5 h-1.5 rounded-full bg-[#242A38] ring-1 ring-white/10" />
         </div>
 
-        {/* Monitor Screen Viewport — crisp widescreen 16:9 ratio capped cleanly for laptops & desktops */}
-        <div className="relative w-full min-h-[420px] sm:aspect-[16/9] sm:max-h-[580px] xl:max-h-[600px] rounded-[6px] overflow-hidden bg-[var(--tg-surface)] border border-black/70 flex flex-col shadow-inner">
+        {/* Monitor Screen Viewport — exact fixed medium desktop dimensions */}
+        <div className="relative w-full h-[460px] sm:h-[540px] lg:h-[560px] rounded-[6px] overflow-hidden bg-[var(--tg-surface)] border border-black/70 flex flex-col shadow-inner min-w-0 shrink-0">
           {pageUrl && (
-            <div className="bg-[#FAFBFC] border-b border-slate-200/80 px-3.5 py-1.5 flex items-center justify-between gap-4 shrink-0">
-              <div aria-hidden="true" className="flex items-center gap-1.5">
+            <div className="bg-[#FAFBFC] border-b border-slate-200/80 px-3.5 py-1.5 flex items-center justify-between gap-4 shrink-0 min-w-0">
+              <div aria-hidden="true" className="flex items-center gap-1.5 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]/80" />
               </div>
-              <div className="flex-1 max-w-md mx-auto bg-white border border-slate-200/80 rounded-md px-3 py-0.5 flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex-1 max-w-md mx-auto bg-white border border-slate-200/80 rounded-md px-3 py-0.5 flex items-center justify-center gap-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] min-w-0">
                 <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
                 <span className="font-mono text-[11px] text-[#475569] truncate">
                   {pageUrl}
                 </span>
               </div>
-              <div className="w-12 hidden sm:block" />
+              <div className="w-12 hidden sm:block shrink-0" />
             </div>
           )}
 
-          <div className="relative flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-5">{children}</div>
+          <div className="relative flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] p-4 sm:p-5">
+            {children}
+          </div>
           {overlay}
         </div>
 
         {/* Slim Bottom Monitor Chin */}
-        <div className="pt-1.5 pb-0.5 flex items-center justify-center relative">
+        <div className="pt-1.5 pb-0.5 flex items-center justify-center relative shrink-0">
           <span className="text-[10px] font-display font-semibold tracking-[0.16em] uppercase text-slate-400/90">
             {brandLabel || 'Web Portal'}
           </span>
@@ -124,7 +126,7 @@ export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
       </div>
 
       {/* Sleek Low-Profile Monitor Stand Neck & Wide Pedestal Base */}
-      <div aria-hidden="true" className="flex flex-col items-center w-full">
+      <div aria-hidden="true" className="flex flex-col items-center w-full shrink-0">
         <div className="w-24 sm:w-32 h-6 sm:h-8 bg-gradient-to-r from-[#0A0C10] via-[#272D3B] to-[#0A0C10] border-x border-[#2D3444] relative overflow-hidden">
           <div className="h-2 w-full bg-black/75" />
         </div>

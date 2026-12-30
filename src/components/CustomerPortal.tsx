@@ -2193,7 +2193,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
+    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -2271,8 +2271,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
             />
           }
         >
-          <div className="space-y-5 min-h-full flex flex-col justify-between">
-            <div className="space-y-5">
+          <div className="w-full min-w-0 space-y-5 min-h-full flex flex-col justify-between">
+            <div className="space-y-5 min-w-0">
               {/* Clean Website Header — Menu Drawer + Enlarged Logo + 5 concise links (no overflow scroll) */}
               <div className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2.5 shrink-0">
