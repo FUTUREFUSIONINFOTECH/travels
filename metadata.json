@@ -1,0 +1,6 @@
+{
+  "name": "TravelsGo — Fleet, Driver & Trip Operations Platform",
+  "description": "Unified Customer mobile booking app, Driver OTP & wallet app, and Super Admin fleet & dispatch web/mobile console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

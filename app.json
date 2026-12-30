@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "TravelsGo",
+    "slug": "travels-go-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#F5F7FB"
+    },
+    "android": {
+      "package": "com.demo.travelsgo"
+    },
+    "ios": {
+      "bundleIdentifier": "com.demo.travelsgo"
+    }
+  }
+}
