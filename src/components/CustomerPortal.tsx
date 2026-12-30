@@ -54,6 +54,7 @@ import {PWAInstallButton} from './PWAInstallButton';
 import {ThemePicker} from './ThemePicker';
 import type {ActiveThemeConfig} from '../utils/theme';
 import {runOrQueueMutation} from '../utils/offlineSync';
+import {getLocalDistance, localApiRequest} from '../utils/mockBackend';
 import {
   calculateRouteEstimate,
   calculateTripFare,
@@ -233,30 +234,17 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
     setSAutoShare(customer.autoShareLocation ?? true);
   }, [customer]);
 
-  // Fetch accurate road distance from backend (/api/distance with OSRM + TN cities)
+  // Calculate road distance locally from city coordinates (no backend required)
   useEffect(() => {
     const f = from.trim();
     const t = to.trim();
     if (f.length < 2 || t.length < 2) return;
-    let cancelled = false;
     setCalcLoading(true);
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `/api/distance?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`,
-        );
-        if (res.ok && !cancelled) {
-          const data = await res.json();
-          setResolvedRoute(data);
-        }
-      } catch {
-        // Local fallback handles offline case
-      } finally {
-        if (!cancelled) setCalcLoading(false);
-      }
-    }, 350);
+    const timer = setTimeout(() => {
+      setResolvedRoute(getLocalDistance(f, t));
+      setCalcLoading(false);
+    }, 120);
     return () => {
-      cancelled = true;
       clearTimeout(timer);
     };
   }, [from, to]);
@@ -405,14 +393,12 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
 
   const handleCancelBooking = async () => {
     if (!cancelTarget) return;
-    const res = await fetch(`/api/bookings/${cancelTarget.id}/cancel`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({reason: cancelReason, cancelledBy: 'Customer'}),
+    const res = localApiRequest(`/api/bookings/${cancelTarget.id}/cancel`, 'POST', {
+      reason: cancelReason,
+      cancelledBy: 'Customer',
     });
-    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      showToast(data.error || 'Could not cancel booking.');
+      showToast(res.error || 'Could not cancel booking.');
       return;
     }
     setCancelTarget(null);
@@ -422,10 +408,9 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
 
   const handleRateBooking = async () => {
     if (!rateTarget) return;
-    const res = await fetch(`/api/bookings/${rateTarget.id}/rate`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({rating: rateStars, comment: rateComment}),
+    const res = localApiRequest(`/api/bookings/${rateTarget.id}/rate`, 'POST', {
+      rating: rateStars,
+      comment: rateComment,
     });
     if (res.ok) {
       setRateTarget(null);
@@ -438,19 +423,15 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
   const handleTriggerSos = async () => {
     setSosBusy(true);
     try {
-      const res = await fetch('/api/sos', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          bookingId: liveBooking?.id,
-          customerId: customer.id,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          location: liveBooking?.currentLocation || `${from} area`,
-          message:
-            sosMessage.trim() ||
-            'Emergency help requested! Please contact me immediately.',
-        }),
+      const res = localApiRequest('/api/sos', 'POST', {
+        bookingId: liveBooking?.id,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+        location: liveBooking?.currentLocation || `${from} area`,
+        message:
+          sosMessage.trim() ||
+          'Emergency help requested! Please contact me immediately.',
       });
       if (res.ok) {
         setShowSosModal(false);
@@ -471,30 +452,25 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
     }
     setOSubmitting(true);
     try {
-      const res = await fetch('/api/owner-requests', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          customerId: customer.id,
-          ownerName: oName,
-          ownerPhone: oPhone,
-          ownerEmail: oEmail,
-          vehicleName: oVehicleName,
-          registrationNumber: oRegNo,
-          vehicleType: oType,
-          year: Number(oYear) || 2024,
-          seats: Number(oSeats) || 4,
-          fuelType: oFuel,
-          city: oCity,
-          expectedMonthlyRent: Number(oRent) || 25000,
-          queryMessage: oMessage,
-          photoUrl: oPhotoUrl,
-          documents: oDocs,
-        }),
+      const res = localApiRequest('/api/owner-requests', 'POST', {
+        customerId: customer.id,
+        ownerName: oName,
+        ownerPhone: oPhone,
+        ownerEmail: oEmail,
+        vehicleName: oVehicleName,
+        registrationNumber: oRegNo,
+        vehicleType: oType,
+        year: Number(oYear) || 2024,
+        seats: Number(oSeats) || 4,
+        fuelType: oFuel,
+        city: oCity,
+        expectedMonthlyRent: Number(oRent) || 25000,
+        queryMessage: oMessage,
+        photoUrl: oPhotoUrl,
+        documents: oDocs,
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast(data.error || 'Could not submit vehicle request.');
+        showToast(res.error || 'Could not submit vehicle request.');
         return;
       }
       setOVehicleName('');
@@ -502,7 +478,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
       setOMessage('');
       setOPhotoUrl('');
       await onRefresh();
-      showToast(`Vehicle rental request ${data.request?.id || ''} sent to Super Admin!`);
+      showToast(`Vehicle rental request ${res.data?.request?.id || ''} sent to Super Admin!`);
     } finally {
       setOSubmitting(false);
     }

@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {Lock, Phone, User, ShieldCheck, Car, ArrowRight} from 'lucide-react';
 import type {Role, Driver, CustomerUser} from '../types';
 import {AppLogo} from './AppLogo';
+import {localApiRequest} from '../utils/mockBackend';
 
 interface AuthGateProps {
   role: Role;
@@ -90,68 +91,45 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     setLoading(true);
     try {
       if (role === 'Customer' && mode === 'signup') {
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          setError('Customer registration requires an internet connection. Use demo sign-in while offline.');
-          return;
-        }
-        const res = await fetch('/api/auth/signup', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({name, phone, email, password}),
+        const res = localApiRequest('/api/auth/signup', 'POST', {
+          name,
+          phone,
+          email,
+          password,
         });
-        const data = await res.json();
         if (!res.ok) {
-          setError(data.error || 'Registration failed');
+          setError(res.error || 'Registration failed');
           return;
         }
-        onAuthenticated('Customer', data.user);
+        onAuthenticated('Customer', res.data.user);
       } else if (role === 'Driver' && mode === 'signup') {
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          setError('Driver registration requires an internet connection.');
-          return;
-        }
-        const res = await fetch('/api/auth/driver-signup', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            name,
-            phone,
-            username: dUsername,
-            password,
-            licenseNumber: dLicense,
-            aadhaarNumber: dAadhaar,
-            bankAccountNumber: dBankAcc,
-          }),
+        const res = localApiRequest('/api/auth/driver-signup', 'POST', {
+          name,
+          phone,
+          username: dUsername,
+          password,
+          licenseNumber: dLicense,
+          aadhaarNumber: dAadhaar,
+          bankAccountNumber: dBankAcc,
         });
-        const data = await res.json();
         if (!res.ok) {
-          setError(data.error || 'Driver registration failed');
+          setError(res.error || 'Driver registration failed');
           return;
         }
-        onAuthenticated('Driver', data.user);
+        onAuthenticated('Driver', res.data.user);
       } else {
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          if (tryOfflineLogin(role, identifier, password)) return;
-          setError('No cached offline account matches these credentials.');
-          return;
-        }
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({role, identifier, password}),
+        const res = localApiRequest('/api/auth/login', 'POST', {
+          role,
+          identifier,
+          password,
         });
-        const data = await res.json();
         if (!res.ok) {
-          setError(data.error || 'Sign in failed');
+          if (tryOfflineLogin(role, identifier, password)) return;
+          setError(res.error || 'Sign in failed');
           return;
         }
-        onAuthenticated(role, data.user);
+        onAuthenticated(role, res.data.user);
       }
-    } catch {
-      if (mode === 'signin' && tryOfflineLogin(role, identifier, password)) {
-        return;
-      }
-      setError('Unable to reach server. Please try again when internet returns.');
     } finally {
       setLoading(false);
     }
@@ -163,20 +141,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     setError('');
     setLoading(true);
     try {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        if (tryOfflineLogin('Driver', username, '1234')) return;
-      }
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({role: 'Driver', identifier: username, password: '1234'}),
+      const res = localApiRequest('/api/auth/login', 'POST', {
+        role: 'Driver',
+        identifier: username,
+        password: '1234',
       });
-      const data = await res.json();
-      if (res.ok) onAuthenticated('Driver', data.user);
-      else setError(data.error || 'Login failed');
-    } catch {
-      if (!tryOfflineLogin('Driver', username, '1234')) {
-        setError('Unable to reach server.');
+      if (res.ok) onAuthenticated('Driver', res.data.user);
+      else if (!tryOfflineLogin('Driver', username, '1234')) {
+        setError(res.error || 'Login failed');
       }
     } finally {
       setLoading(false);
@@ -194,20 +166,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           : customers[0]?.email || 'arun@travelsgo.demo';
     const pwVal = role === 'Admin' ? 'admin123' : role === 'Driver' ? '1234' : 'demo123';
     try {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        if (tryOfflineLogin(role, idVal, pwVal)) return;
-      }
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({role, identifier: idVal, password: pwVal}),
+      const res = localApiRequest('/api/auth/login', 'POST', {
+        role,
+        identifier: idVal,
+        password: pwVal,
       });
-      const data = await res.json();
-      if (res.ok) onAuthenticated(role, data.user);
-      else setError(data.error || 'Demo login failed');
-    } catch {
-      if (!tryOfflineLogin(role, idVal, pwVal)) {
-        setError('Unable to reach server.');
+      if (res.ok) onAuthenticated(role, res.data.user);
+      else if (!tryOfflineLogin(role, idVal, pwVal)) {
+        setError(res.error || 'Demo login failed');
       }
     } finally {
       setLoading(false);

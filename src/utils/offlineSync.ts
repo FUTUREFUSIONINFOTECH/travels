@@ -6,6 +6,7 @@ import type {
   Role,
   Vehicle,
 } from '../types';
+import {getLocalState, localApiRequest} from './mockBackend';
 
 export type OptimisticKind =
   | 'create-booking'
@@ -261,11 +262,8 @@ export async function getEffectiveState(
 ): Promise<AppStatePayload | null> {
   const queue =
     memoryQueue.length > 0 ? memoryQueue : await loadOfflineQueue();
-  const base = serverState ?? (await loadBaseCachedState());
-  if (!base) return null;
-  if (serverState) {
-    await saveBaseCachedState(serverState);
-  }
+  const base = serverState ?? getLocalState();
+  await saveBaseCachedState(base);
   return queue.reduce((acc, item) => applyOptimisticMutation(acc, item), base);
 }
 
@@ -698,26 +696,7 @@ export function applyOptimisticMutation(
   return state;
 }
 
-function isNetworkFailure(err: unknown): boolean {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
-  if (err instanceof DOMException && err.name === 'AbortError') return true;
-  if (err instanceof TypeError) return true;
-  return false;
-}
 
-async function fetchWithTimeout(
-  url: string,
-  init?: RequestInit,
-  timeoutMs = 8000,
-): Promise<Response> {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, {...init, signal: controller.signal});
-  } finally {
-    clearTimeout(id);
-  }
-}
 
 export async function syncPendingQueue(): Promise<{
   syncedCount: number;
@@ -725,93 +704,25 @@ export async function syncPendingQueue(): Promise<{
   latestState?: AppStatePayload;
 }> {
   if (syncPromise) return syncPromise;
-
   syncPromise = (async () => {
     const queue = await loadOfflineQueue();
     if (queue.length === 0) {
-      return {syncedCount: 0, remainingCount: 0};
+      return {syncedCount: 0, remainingCount: 0, latestState: getLocalState()};
     }
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return {syncedCount: 0, remainingCount: queue.length};
-    }
-
-    isSyncingFlag = true;
-    lastSyncNotice = null;
-    notifyListeners();
-
     let syncedCount = 0;
-    let latestState: AppStatePayload | undefined;
-    const remaining = [...queue];
-
-    try {
-      while (remaining.length > 0) {
-        const item = remaining[0];
-        try {
-          const res = await fetchWithTimeout(item.url, {
-            method: item.method,
-            headers: item.body ? {'Content-Type': 'application/json'} : undefined,
-            body: item.body ? JSON.stringify(item.body) : undefined,
-          });
-
-          if (res.ok) {
-            const data = await res.json().catch(() => ({}));
-            if (data?.state) latestState = data.state as AppStatePayload;
-            remaining.shift();
-            syncedCount += 1;
-            await persistQueue([...remaining]);
-          } else if (res.status >= 500) {
-            // Transient server/gateway failure — stop and retry later
-            break;
-          } else {
-            // 4xx business error (e.g., already processed) — drop item and record notice
-            const data = await res.json().catch(() => ({}));
-            lastSyncNotice = `${item.label}: ${data?.error || 'Skipped outdated offline update'}`;
-            remaining.shift();
-            await persistQueue([...remaining]);
-          }
-        } catch (err) {
-          if (isNetworkFailure(err)) {
-            break;
-          }
-          break;
-        }
-      }
-
-      if (syncedCount > 0) {
-        setLastSyncedAt(new Date().toISOString());
-        if (!latestState) {
-          try {
-            const stateRes = await fetchWithTimeout('/api/state');
-            if (stateRes.ok) {
-              latestState = (await stateRes.json()) as AppStatePayload;
-            }
-          } catch {
-            // Ignore follow-up error
-          }
-        }
-        if (latestState) {
-          await saveBaseCachedState(latestState);
-        }
-        justSyncedCount = syncedCount;
-        if (justSyncedTimer) clearTimeout(justSyncedTimer);
-        justSyncedTimer = setTimeout(() => {
-          justSyncedCount = 0;
-          notifyListeners();
-        }, 4500);
-      }
-
-      return {
-        syncedCount,
-        remainingCount: remaining.length,
-        latestState,
-      };
-    } finally {
-      isSyncingFlag = false;
-      notifyListeners();
-      syncPromise = null;
+    let latestState: AppStatePayload = getLocalState();
+    for (const item of queue) {
+      const res = localApiRequest(item.url, item.method, item.body);
+      if (res.data?.state) latestState = res.data.state as AppStatePayload;
+      syncedCount += 1;
     }
+    await persistQueue([]);
+    await saveBaseCachedState(latestState);
+    setLastSyncedAt(new Date().toISOString());
+    notifyListeners();
+    syncPromise = null;
+    return {syncedCount, remainingCount: 0, latestState};
   })();
-
   return syncPromise;
 }
 
@@ -836,96 +747,21 @@ export interface MutationResult {
 export async function runOrQueueMutation(
   params: MutationParams,
 ): Promise<MutationResult> {
-  const queueOffline = async (): Promise<MutationResult> => {
-    const baseState = await getEffectiveState();
-    if (baseState && params.offlineValidator) {
-      const validationErr = params.offlineValidator(baseState);
-      if (validationErr) {
-        return {ok: false, offlineQueued: false, error: validationErr};
-      }
-    }
-
-    const item: OfflineQueueItem = {
-      id: `Q-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-      createdAt: new Date().toISOString(),
-      url: params.url,
-      method: params.method,
-      body: params.body,
-      label: params.label,
-      role: params.role,
-      optimisticKind: params.optimisticKind ?? 'generic',
-      meta: params.meta,
+  const res = localApiRequest(params.url, params.method, params.body);
+  if (!res.ok) {
+    return {
+      ok: false,
+      offlineQueued: false,
+      error: res.error || 'Request failed',
+      data: res.data,
     };
-
-    const nextQueue = [...(await loadOfflineQueue()), item];
-    await persistQueue(nextQueue);
-
-    if (baseState) {
-      const optimisticState = applyOptimisticMutation(baseState, item);
-      // Do not overwrite base with optimistic permanently—getEffectiveState applies queue over base.
-      // Only return synthesized response payload for callers.
-      return {
-        ok: true,
-        offlineQueued: true,
-        data: {
-          state: optimisticState,
-          booking: optimisticState.bookings[0],
-          vehicle: optimisticState.vehicles[optimisticState.vehicles.length - 1],
-          driver: optimisticState.drivers[optimisticState.drivers.length - 1],
-        },
-      };
-    }
-
-    return {ok: true, offlineQueued: true, data: {}};
-  };
-
-  const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
-  if (!onlineNow) {
-    return queueOffline();
   }
-
-  try {
-    // Flush any older queued offline operations first to preserve chronological order
-    if (memoryQueue.length > 0) {
-      const flushResult = await syncPendingQueue();
-      if (flushResult.remainingCount > 0) {
-        // Still couldn't reach server reliably; append to queue safely
-        return queueOffline();
-      }
-    }
-
-    const res = await fetchWithTimeout(params.url, {
-      method: params.method,
-      headers: params.body ? {'Content-Type': 'application/json'} : undefined,
-      body: params.body ? JSON.stringify(params.body) : undefined,
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      if (res.status >= 500) {
-        return queueOffline();
-      }
-      return {
-        ok: false,
-        offlineQueued: false,
-        error: data?.error || 'Request failed',
-        data,
-      };
-    }
-
-    if (data?.state) {
-      await saveBaseCachedState(data.state as AppStatePayload);
-      setLastSyncedAt(new Date().toISOString());
-      notifyListeners();
-    }
-
-    return {ok: true, offlineQueued: false, data};
-  } catch (err) {
-    if (isNetworkFailure(err)) {
-      return queueOffline();
-    }
-    return {ok: false, offlineQueued: false, error: 'Unexpected error occurred.'};
+  if (res.data?.state) {
+    await saveBaseCachedState(res.data.state as AppStatePayload);
+    setLastSyncedAt(new Date().toISOString());
+    notifyListeners();
   }
+  return {ok: true, offlineQueued: false, data: res.data};
 }
 
 export function startAutoSyncMonitor(

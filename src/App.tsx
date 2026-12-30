@@ -39,6 +39,7 @@ import {
   type ActiveThemeConfig,
 } from './utils/theme';
 import {ThemePicker} from './components/ThemePicker';
+import {getLocalState, resetLocalDb} from './utils/mockBackend';
 
 export default function App() {
   const savedSession = loadSessionSnapshot();
@@ -105,23 +106,9 @@ export default function App() {
 
   const fetchState = useCallback(async () => {
     try {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getEffectiveState();
-        applyStateToView(cached);
-        return;
-      }
-      const res = await fetch('/api/state');
-      if (!res.ok) {
-        const cached = await getEffectiveState();
-        applyStateToView(cached);
-        return;
-      }
-      const data = (await res.json()) as AppStatePayload;
+      const data = getLocalState();
       const effective = await getEffectiveState(data);
       applyStateToView(effective);
-    } catch {
-      const cached = await getEffectiveState();
-      applyStateToView(cached);
     } finally {
       setLoading(false);
     }
@@ -170,14 +157,11 @@ export default function App() {
   };
 
   const handleResetDemo = async () => {
-    const res = await fetch('/api/demo/reset', {method: 'POST'});
-    if (res.ok) {
-      const data = await res.json();
-      setState(data.state);
-      setCustomerSession(null);
-      setDriverSession(null);
-      setAdminLoggedIn(false);
-    }
+    const fresh = resetLocalDb();
+    setState(fresh);
+    setCustomerSession(null);
+    setDriverSession(null);
+    setAdminLoggedIn(false);
   };
 
   const openSharePreview = (bookingId: string) => {
