@@ -55,6 +55,7 @@ import {ThemePicker} from './ThemePicker';
 import type {ActiveThemeConfig} from '../utils/theme';
 import {runOrQueueMutation} from '../utils/offlineSync';
 import {getLocalDistance, localApiRequest} from '../utils/mockBackend';
+import heroSuvImg from '../assets/images/hero_travel_suv_1796276072648.jpg';
 import {
   calculateRouteEstimate,
   calculateTripFare,
@@ -2342,7 +2343,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5 items-stretch">
                   <div className="relative rounded-2xl overflow-hidden bg-[var(--tg-primary)] text-white min-h-[340px] flex items-end">
                     <img
-                      src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
+                      src={heroSuvImg}
                       alt={`${settings.companyName} touring vehicle on highway`}
                       referrerPolicy="no-referrer"
                       className="absolute inset-0 w-full h-full object-cover opacity-75"
@@ -2906,7 +2907,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                 <>
                   <div className="relative rounded-2xl overflow-hidden bg-[var(--tg-primary)] text-white h-40">
                     <img
-                      src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
+                      src={heroSuvImg}
                       alt={`${settings.companyName} touring SUV on scenic highway`}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover opacity-80"

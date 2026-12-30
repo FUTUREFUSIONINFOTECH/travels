@@ -40,6 +40,7 @@ import {
 } from './utils/theme';
 import {ThemePicker} from './components/ThemePicker';
 import {getLocalState, resetLocalDb} from './utils/mockBackend';
+import heroSuvImg from './assets/images/hero_travel_suv_1796276072648.jpg';
 
 export default function App() {
   const savedSession = loadSessionSnapshot();
@@ -234,7 +235,7 @@ export default function App() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-[76px] sm:h-[86px] flex items-center justify-between gap-4 sm:gap-8">
           <a
-            href="/"
+            href="./"
             onClick={(e) => {
               e.preventDefault();
               setRole('Customer');
@@ -406,7 +407,7 @@ export default function App() {
 
               <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_14px_38px_-16px_rgba(15,23,42,0.22)] aspect-[16/8.2] bg-[var(--tg-primary)]">
                 <img
-                  src="/src/assets/images/hero_travel_suv_1796276072648.jpg"
+                  src={heroSuvImg}
                   alt={`${brandName} touring SUV fleet on highway`}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"

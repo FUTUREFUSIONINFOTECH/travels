@@ -14,6 +14,24 @@ import type {
   WalletTransaction,
 } from '../types';
 import {calculateRouteEstimate} from './geo';
+import fleetSedanImg from '../assets/images/fleet_sedan_1796276072378.jpg';
+import fleetSuvImg from '../assets/images/fleet_suv_1796276072850.jpg';
+import fleetTravellerImg from '../assets/images/fleet_traveller_1796276073210.jpg';
+import fleetUrbaniaImg from '../assets/images/fleet_urbania_1796276073127.jpg';
+
+const LEGACY_ASSET_MAP: Record<string, string> = {
+  '/src/assets/images/fleet_sedan_1796276072378.jpg': fleetSedanImg,
+  '/src/assets/images/fleet_suv_1796276072850.jpg': fleetSuvImg,
+  '/src/assets/images/fleet_traveller_1796276073210.jpg': fleetTravellerImg,
+  '/src/assets/images/fleet_urbania_1796276073127.jpg': fleetUrbaniaImg,
+};
+
+function normalizeAssetUrl(url?: string): string {
+  if (!url) return '';
+  if (LEGACY_ASSET_MAP[url]) return LEGACY_ASSET_MAP[url];
+  if (url.startsWith('/src/assets/')) return `.${url}`;
+  return url;
+}
 
 const STORAGE_KEY = 'ffit_cab_demo_db_v1';
 
@@ -99,7 +117,7 @@ function makeSeedDb(): LocalDatabase {
         features: ['Dual AC', 'Fastag', 'GPS Tracker', 'USB Charging'],
         description:
           'Compact, fuel-efficient sedan ideal for airport transfers and city rides.',
-        imageUrl: '/src/assets/images/fleet_sedan_1796276072378.jpg',
+        imageUrl: fleetSedanImg,
         status: 'Assigned',
         currentRoute: 'Virudhunagar → Trichy',
         lastLocationText: 'Parked at Virudhunagar Hub',
@@ -120,7 +138,7 @@ function makeSeedDb(): LocalDatabase {
         features: ['Captain Seats', 'Roof Carrier', 'Dual Zone AC', 'First-Aid Kit'],
         description:
           'Flagship 7-seater family MPV with plush captain seats for highway comfort.',
-        imageUrl: '/src/assets/images/fleet_suv_1796276072850.jpg',
+        imageUrl: fleetSuvImg,
         status: 'On Trip',
         currentRoute: 'Sivakasi → Madurai Airport',
         lastLocationText: 'Approaching Madurai Airport drop point · 96%',
@@ -141,7 +159,7 @@ function makeSeedDb(): LocalDatabase {
         features: ['Pushback Seats', 'LED TV', 'Individual AC Vents', 'PA Mic'],
         description:
           'Spacious 14-seater group van designed for hill stations and family pilgrimages.',
-        imageUrl: '/src/assets/images/fleet_traveller_1796276073210.jpg',
+        imageUrl: fleetTravellerImg,
         status: 'Available',
         currentRoute: 'Idle at Sivakasi Yard',
         lastLocationText: 'Sivakasi Main Depot',
@@ -167,7 +185,7 @@ function makeSeedDb(): LocalDatabase {
         ],
         description:
           'Next-gen executive touring van with whisper-quiet cabin for corporate & VIP groups.',
-        imageUrl: '/src/assets/images/fleet_urbania_1796276073127.jpg',
+        imageUrl: fleetUrbaniaImg,
         status: 'Available',
         currentRoute: 'Idle at Madurai Bay',
         lastLocationText: 'Madurai Bypass Hub',
@@ -619,7 +637,7 @@ function makeSeedDb(): LocalDatabase {
         year: 2024,
         seats: 4,
         fuelType: 'CNG',
-        photoUrl: '/src/assets/images/fleet_sedan_1796276072378.jpg',
+        photoUrl: fleetSedanImg,
         city: 'Sivakasi',
         expectedMonthlyRent: 28000,
         queryMessage:
@@ -647,7 +665,7 @@ function makeSeedDb(): LocalDatabase {
         year: 2026,
         seats: 17,
         fuelType: 'Diesel',
-        photoUrl: '/src/assets/images/fleet_urbania_1796276073127.jpg',
+        photoUrl: fleetUrbaniaImg,
         city: 'Madurai',
         expectedMonthlyRent: 65000,
         agreedMonthlyRent: 62000,
@@ -699,6 +717,16 @@ function loadDb(): LocalDatabase {
     if (raw) {
       const parsed = JSON.parse(raw) as LocalDatabase;
       if (parsed && Array.isArray(parsed.vehicles) && Array.isArray(parsed.drivers)) {
+        parsed.vehicles = parsed.vehicles.map((v) => ({
+          ...v,
+          imageUrl: normalizeAssetUrl(v.imageUrl),
+        }));
+        if (Array.isArray(parsed.ownerVehicleRequests)) {
+          parsed.ownerVehicleRequests = parsed.ownerVehicleRequests.map((r) => ({
+            ...r,
+            photoUrl: r.photoUrl ? normalizeAssetUrl(r.photoUrl) : r.photoUrl,
+          }));
+        }
         cachedDb = parsed;
         return cachedDb;
       }
@@ -1455,7 +1483,7 @@ export function localApiRequest(
       luggageCapacity: String(body.luggageCapacity || '4 bags'),
       features: ['AC', 'GPS Tracking', 'First-Aid Kit'],
       description: String(body.description || 'Added to fleet.'),
-      imageUrl: String(body.imageUrl || '/src/assets/images/fleet_suv_1796276072850.jpg'),
+      imageUrl: normalizeAssetUrl(String(body.imageUrl || fleetSuvImg)),
       status: 'Available',
       currentRoute: 'Idle at Central Depot',
       lastLocationText: 'Central Depot',
@@ -1579,7 +1607,7 @@ export function localApiRequest(
       year: Number(body.year) || 2024,
       seats: Number(body.seats) || 4,
       fuelType: body.fuelType || 'Diesel',
-      photoUrl: body.photoUrl ? String(body.photoUrl) : '/src/assets/images/fleet_sedan_1796276072378.jpg',
+      photoUrl: body.photoUrl ? normalizeAssetUrl(String(body.photoUrl)) : fleetSedanImg,
       city: String(body.city || 'Sivakasi'),
       expectedMonthlyRent: Number(body.expectedMonthlyRent || 25000),
       queryMessage: String(body.queryMessage || ''),
@@ -1644,7 +1672,7 @@ export function localApiRequest(
           luggageCapacity: '4 bags',
           features: ['AC', 'GPS Tracker'],
           description: `Partner fleet vehicle owned by ${req.ownerName}.`,
-          imageUrl: req.photoUrl || '/src/assets/images/fleet_sedan_1796276072378.jpg',
+          imageUrl: normalizeAssetUrl(req.photoUrl || fleetSedanImg),
           status: 'Available',
           currentRoute: `Idle at ${req.city}`,
           lastLocationText: req.city,

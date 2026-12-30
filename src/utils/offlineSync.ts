@@ -7,6 +7,7 @@ import type {
   Vehicle,
 } from '../types';
 import {getLocalState, localApiRequest} from './mockBackend';
+import fleetSuvImg from '../assets/images/fleet_suv_1796276072850.jpg';
 
 export type OptimisticKind =
   | 'create-booking'
@@ -589,9 +590,7 @@ export function applyOptimisticMutation(
         luggageCapacity: String(body.luggageCapacity || '4 bags'),
         features: ['AC', 'GPS Tracking', 'First-Aid Kit'],
         description: String(body.description || 'Registered offline · Pending sync'),
-        imageUrl: String(
-          body.imageUrl || '/src/assets/images/fleet_suv_1796276072850.jpg',
-        ),
+        imageUrl: String(body.imageUrl || fleetSuvImg),
         status: 'Available',
         currentRoute: 'Saved offline · Pending sync',
         lastLocationText: 'Central Depot',
