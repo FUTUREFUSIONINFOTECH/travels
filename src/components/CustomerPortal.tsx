@@ -2193,28 +2193,28 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
   );
 
   return (
-    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
+    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-2.5 sm:px-5 py-3 sm:py-5 space-y-3 sm:space-y-4">
       {toast && (
-        <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
+        <div className="fixed top-[calc(env(safe-area-inset-top)+112px)] sm:top-20 inset-x-3 sm:left-auto sm:right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 sm:max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* Customer Experience Switcher: Website vs Mobile App */}
-      <div className="px-1 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div className="flex items-center p-1 bg-white/90 border border-slate-200/80 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="px-0 sm:px-1 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex items-center p-1 bg-white/90 border border-slate-200/80 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setExperienceMode('website')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 experienceMode === 'website'
                   ? 'bg-[var(--tg-primary)] text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              <Globe className="w-3.5 h-3.5" />
+              <Globe className="w-3.5 h-3.5 shrink-0" />
               <span>Website</span>
             </button>
             <button
@@ -2223,13 +2223,13 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                 setExperienceMode('app');
                 if (tab === 'Fleet' || tab === 'Book') setTab('Home');
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 experienceMode === 'app'
                   ? 'bg-[var(--tg-primary)] text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              <Smartphone className="w-3.5 h-3.5" />
+              <Smartphone className="w-3.5 h-3.5 shrink-0" />
               <span>Mobile App</span>
             </button>
           </div>
@@ -2274,8 +2274,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
           <div className="w-full min-w-0 space-y-5 min-h-full flex flex-col justify-between">
             <div className="space-y-5 min-w-0">
               {/* Clean Website Header — Menu Drawer + Enlarged Logo + 5 concise links (no overflow scroll) */}
-              <div className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5 shrink-0">
+              <div className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-3 sm:px-4 py-2 min-h-[64px] sm:min-h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(true)}
@@ -2287,10 +2287,10 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTab('Home')}
-                    className="flex items-center gap-2.5 font-display text-base font-extrabold tracking-tight text-[var(--tg-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="flex items-center gap-2 sm:gap-2.5 font-display text-sm sm:text-base font-extrabold tracking-tight text-[var(--tg-primary)] whitespace-nowrap min-w-0 cursor-pointer"
                   >
                     <AppLogo size="sm" />
-                    <span>{settings.companyName}</span>
+                    <span className="truncate">{settings.companyName}</span>
                   </button>
                 </div>
 
@@ -2319,11 +2319,11 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   ))}
                 </nav>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowSosModal(true)}
-                    className="h-9 px-3 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-2.5 sm:px-3 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>SOS</span>
@@ -2331,9 +2331,10 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTab('Book')}
-                    className="h-9 px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-3 sm:px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
-                    Book Now
+                    <span className="sm:hidden">Book</span>
+                    <span className="hidden sm:inline">Book Now</span>
                   </button>
                 </div>
               </div>

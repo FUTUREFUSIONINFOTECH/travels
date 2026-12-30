@@ -232,18 +232,19 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col text-[#0F172A]">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-[76px] sm:h-[86px] flex items-center justify-between gap-4 sm:gap-8">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] pt-safe px-safe">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 md:py-0 md:h-[84px] flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2.5 gap-x-3 md:gap-6">
           <a
             href="./"
             onClick={(e) => {
               e.preventDefault();
               setRole('Customer');
             }}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0 group"
+            className="flex items-center gap-2 sm:gap-3 whitespace-nowrap shrink-0 group min-w-0"
           >
-            <AppLogo size="lg" className="group-hover:scale-[1.04] transition-transform" />
-            <span className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-[var(--tg-primary)]">
+            <AppLogo size="md" className="sm:hidden group-hover:scale-[1.04] transition-transform" />
+            <AppLogo size="lg" className="hidden sm:flex group-hover:scale-[1.04] transition-transform" />
+            <span className="font-display text-lg sm:text-[22px] font-extrabold tracking-tight text-[var(--tg-primary)] truncate">
               {brandName === 'FFIT CAB' ? (
                 <>
                   FFIT <span className="text-[var(--tg-accent)]">CAB</span>
@@ -254,7 +255,10 @@ export default function App() {
             </span>
           </a>
 
-          <nav className="flex items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/70 rounded-xl">
+          <nav
+            aria-label="Portal switcher"
+            className="order-3 md:order-2 w-full md:w-auto grid grid-cols-3 md:flex items-center gap-1 p-1 bg-slate-100/90 border border-slate-200/70 rounded-xl"
+          >
             {(
               [
                 {id: 'Customer', label: 'Customer', icon: User},
@@ -269,20 +273,20 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setRole(item.id)}
-                  className={`px-3 sm:px-4 h-8 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-2 sm:px-3.5 md:px-4 h-9 md:h-8 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-white text-[var(--tg-primary)] shadow-[0_1px_3px_rgba(15,23,42,0.1)]'
                       : 'text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-[var(--tg-accent)]' : ''}`} />
-                  <span>{item.label}</span>
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[var(--tg-accent)]' : ''}`} />
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 shrink-0 relative">
+          <div className="order-2 md:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
             <PWAInstallButton variant="header" />
 
             <button
@@ -292,11 +296,12 @@ export default function App() {
                 setShowNotifications(false);
               }}
               title="Change app theme color"
-              className="h-9 px-2.5 sm:px-3 rounded-lg hover:bg-slate-100 text-xs font-semibold text-[#334155] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              aria-label="Change app theme color"
+              className="h-9 px-2 sm:px-3 rounded-lg hover:bg-slate-100 text-xs font-semibold text-[#334155] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span
                 aria-hidden="true"
-                className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                className="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded-full border border-black/15 shrink-0"
                 style={{backgroundColor: 'var(--tg-accent)'}}
               />
               <span className="hidden sm:inline">Theme</span>
@@ -309,7 +314,8 @@ export default function App() {
                 void markNotificationsRead();
               }}
               title="Notifications"
-              className="h-9 px-2.5 sm:px-3 rounded-lg hover:bg-slate-100 text-xs font-semibold text-[#334155] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              aria-label="Notifications"
+              className="h-9 px-2 sm:px-3 rounded-lg hover:bg-slate-100 text-xs font-semibold text-[#334155] flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Bell className="w-4 h-4 text-[#475569]" />
               <span className="hidden sm:inline">Alerts</span>
@@ -331,7 +337,7 @@ export default function App() {
             </button>
 
             {showThemePopover && (
-              <div className="absolute right-0 top-12 w-76 bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_48px_-14px_rgba(15,23,42,0.2)] p-4 z-50 space-y-3">
+              <div className="fixed md:absolute inset-x-3 md:inset-x-auto md:right-0 top-[calc(env(safe-area-inset-top)+108px)] md:top-12 w-auto md:w-80 bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_48px_-14px_rgba(15,23,42,0.22)] p-4 z-50 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-2">
                     <Palette className="w-3.5 h-3.5 text-[var(--tg-accent)]" />
@@ -350,7 +356,7 @@ export default function App() {
             )}
 
             {showNotifications && (
-              <div className="absolute right-0 top-12 w-80 bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_48px_-14px_rgba(15,23,42,0.2)] p-4 z-50 space-y-2.5">
+              <div className="fixed md:absolute inset-x-3 md:inset-x-auto md:right-0 top-[calc(env(safe-area-inset-top)+108px)] md:top-12 w-auto md:w-80 bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_48px_-14px_rgba(15,23,42,0.22)] p-4 z-50 space-y-2.5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <span className="text-xs font-bold text-[#0F172A]">
                     {role} Notifications
@@ -419,24 +425,24 @@ export default function App() {
                       'linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.22) 55%, transparent 100%)',
                   }}
                 />
-                <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 grid grid-cols-3 gap-4 text-white">
+                <div className="absolute bottom-0 inset-x-0 p-3.5 sm:p-5 grid grid-cols-3 gap-2.5 sm:gap-4 text-white">
                   <div>
-                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                    <p className="font-mono text-lg sm:text-2xl font-bold tabular-nums leading-none">
                       {state.vehicles.length}
                     </p>
-                    <p className="text-[11px] text-slate-200 mt-1">Fleet Vehicles</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-200 mt-1">Fleet Vehicles</p>
                   </div>
-                  <div className="border-l border-white/20 pl-4">
-                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                  <div className="border-l border-white/20 pl-2.5 sm:pl-4">
+                    <p className="font-mono text-lg sm:text-2xl font-bold tabular-nums leading-none">
                       {state.drivers.length}
                     </p>
-                    <p className="text-[11px] text-slate-200 mt-1">Verified Drivers</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-200 mt-1">Verified Drivers</p>
                   </div>
-                  <div className="border-l border-white/20 pl-4">
-                    <p className="font-mono text-xl sm:text-2xl font-bold tabular-nums leading-none">
+                  <div className="border-l border-white/20 pl-2.5 sm:pl-4">
+                    <p className="font-mono text-lg sm:text-2xl font-bold tabular-nums leading-none">
                       {state.bookings.length}
                     </p>
-                    <p className="text-[11px] text-slate-200 mt-1">Active Trips</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-200 mt-1">Active Trips</p>
                   </div>
                 </div>
               </div>
@@ -500,40 +506,40 @@ export default function App() {
       )}
 
       {/* Common Company Details Footer — always below the monitor / app frames */}
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 pt-2 pb-8 mt-auto w-full">
-        <footer className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.12)] flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 pt-3 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-8 mt-auto w-full px-safe">
+        <footer className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.12)] flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-center gap-3">
             <img
               src={BRAND.companyLogoUrl}
               alt={BRAND.companyName}
-              className="h-11 sm:h-12 w-auto object-contain"
+              className="h-10 sm:h-12 w-auto object-contain"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-2.5 text-xs sm:text-[13px]">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-5 gap-y-2 text-xs sm:text-[13px]">
             <a
               href={`mailto:${contactEmail}`}
-              className="inline-flex items-center gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
             >
-              <Mail className="w-4 h-4 text-[var(--tg-accent)] shrink-0" />
-              <span>{contactEmail}</span>
+              <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--tg-accent)] shrink-0" />
+              <span className="break-all">{contactEmail}</span>
             </a>
             <a
               href={contactWhatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-[#334155] hover:text-[#16A34A] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[#334155] hover:text-[#16A34A] font-medium transition-colors"
             >
-              <MessageCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16A34A] shrink-0" />
               <span className="font-mono">{contactPhone || BRAND.whatsappDisplay}</span>
             </a>
             <a
               href={contactWebsite}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[#334155] hover:text-[var(--tg-accent)] font-medium transition-colors"
             >
-              <Globe className="w-4 h-4 text-[var(--tg-accent)] shrink-0" />
+              <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--tg-accent)] shrink-0" />
               <span>{contactWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
             </a>
           </div>

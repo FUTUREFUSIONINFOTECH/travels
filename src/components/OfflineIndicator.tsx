@@ -15,7 +15,7 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[var(--tg-primary)] text-white text-xs font-medium shadow-lg border border-white/15 flex items-center gap-2.5 max-w-[94vw]"
+      className="fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[var(--tg-primary)] text-white text-xs font-medium shadow-lg border border-white/15 flex items-center gap-2.5 max-w-[calc(100vw-1.5rem)] sm:max-w-[94vw]"
     >
       {!isOnline ? (
         <>

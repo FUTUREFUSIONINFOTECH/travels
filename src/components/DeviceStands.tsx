@@ -1,5 +1,6 @@
 import React from 'react';
 import {Lock} from 'lucide-react';
+import {useIsStandalonePWA} from '../hooks/useIsStandalonePWA';
 
 interface MobileStandFrameProps {
   children: React.ReactNode;
@@ -8,15 +9,35 @@ interface MobileStandFrameProps {
 }
 
 /**
- * Clean standalone smartphone bezel frame (no desk stand or pedestal).
- * Optional `overlay` renders above the scrollable screen content (e.g. slide-out drawer)
- * so it stays locked cleanly to the phone viewport even while scrolled.
+ * Clean standalone smartphone bezel frame on desktop/tablet preview (>= 768px).
+ * On real mobile viewports (< 768px) or mobile standalone PWAs, drops the fake
+ * bezel, side buttons, Dynamic Island, and home indicator bar so the app fills
+ * the real phone screen seamlessly like a native app.
  */
 export const MobileStandFrame: React.FC<MobileStandFrameProps> = ({
   children,
   deviceLabel,
   overlay,
 }) => {
+  const {isNativeMobile, isStandalone} = useIsStandalonePWA();
+
+  if (isNativeMobile) {
+    return (
+      <div className="w-full min-w-0 flex flex-col flex-1">
+        <div
+          className={`relative w-full bg-[var(--tg-surface)] flex flex-col overflow-hidden ${
+            isStandalone
+              ? 'min-h-[calc(100dvh-124px)] rounded-none border-y border-slate-200/80'
+              : 'min-h-[calc(100dvh-180px)] rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.08)]'
+          }`}
+        >
+          {children}
+          {overlay}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-[420px] mx-auto flex flex-col items-center">
       <div className="relative w-full rounded-[46px] bg-gradient-to-b from-[#232936] via-[#12161F] to-[#0A0D13] p-[10px] sm:p-[12px] border border-[#343C4F]/80 shadow-[0_32px_70px_-24px_rgba(15,23,42,0.52),0_10px_24px_-12px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.14)]">
@@ -70,8 +91,10 @@ interface MonitorStandFrameProps {
 }
 
 /**
- * Studio desktop monitor housing with stand, reserved exclusively for Web Applications.
- * Optional `overlay` renders locked to the monitor screen viewport above scrollable content.
+ * Studio desktop monitor housing with stand, locked to a strict fixed medium size
+ * across all menus on desktop/tablet (>= 768px).
+ * On real mobile viewports (< 768px) or mobile standalone PWAs, drops the monitor
+ * bezel, browser URL chrome, chin, neck, and pedestal base for clean native scrolling.
  */
 export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
   children,
@@ -79,6 +102,27 @@ export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
   pageUrl,
   overlay,
 }) => {
+  const {isNativeMobile, isStandalone} = useIsStandalonePWA();
+
+  if (isNativeMobile) {
+    return (
+      <div className="w-full min-w-0 flex flex-col shrink-0">
+        <div
+          className={`relative w-full min-w-0 overflow-hidden bg-[var(--tg-surface)] flex flex-col ${
+            isStandalone
+              ? 'border-y border-slate-200/80 rounded-none'
+              : 'rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.08)]'
+          }`}
+        >
+          <div className="relative flex-1 min-w-0 overflow-x-hidden p-3 sm:p-4">
+            {children}
+          </div>
+          {overlay}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-[1160px] mx-auto flex flex-col items-center shrink-0 min-w-0">
       {/* Studio Widescreen Desktop Monitor Display Housing — strict fixed size across all menus */}
@@ -89,7 +133,7 @@ export const MonitorStandFrame: React.FC<MonitorStandFrameProps> = ({
         </div>
 
         {/* Monitor Screen Viewport — exact fixed medium desktop dimensions */}
-        <div className="relative w-full h-[460px] sm:h-[540px] lg:h-[560px] rounded-[6px] overflow-hidden bg-[var(--tg-surface)] border border-black/70 flex flex-col shadow-inner min-w-0 shrink-0">
+        <div className="relative w-full h-[540px] lg:h-[560px] rounded-[6px] overflow-hidden bg-[var(--tg-surface)] border border-black/70 flex flex-col shadow-inner min-w-0 shrink-0">
           {pageUrl && (
             <div className="bg-[#FAFBFC] border-b border-slate-200/80 px-3.5 py-1.5 flex items-center justify-between gap-4 shrink-0 min-w-0">
               <div aria-hidden="true" className="flex items-center gap-1.5 shrink-0">

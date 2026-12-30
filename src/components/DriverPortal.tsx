@@ -462,15 +462,15 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({
     );
 
   return (
-    <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div className="w-full min-w-0 max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-6">
       {toast && (
-        <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
+        <div className="fixed top-[calc(env(safe-area-inset-top)+112px)] sm:top-20 inset-x-3 sm:left-auto sm:right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 sm:max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-5 lg:gap-8 items-start">
         {/* LEFT: Driver Mobile App inside clean phone frame (no stand) */}
         <MobileStandFrame deviceLabel="Driver Mobile App">
           <div className="flex flex-col flex-1 min-h-0">

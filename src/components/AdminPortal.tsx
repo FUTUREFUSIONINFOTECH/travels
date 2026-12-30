@@ -120,7 +120,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onSignOut,
 }) => {
   const [section, setSection] = useState<AdminSection>('Overview');
-  const [viewMode, setViewMode] = useState<'web' | 'mobile'>('web');
+  const [viewMode, setViewMode] = useState<'web' | 'mobile'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'web',
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bookingFilter, setBookingFilter] = useState<string>('All');
   const [lookupQuery, setLookupQuery] = useState('');
@@ -1592,40 +1594,40 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   );
 
   return (
-    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
+    <div className="w-full min-w-0 max-w-[1440px] mx-auto px-2.5 sm:px-5 py-3 sm:py-5 space-y-3 sm:space-y-4">
       {toast && (
-        <div className="fixed top-20 right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 max-w-md">
+        <div className="fixed top-[calc(env(safe-area-inset-top)+112px)] sm:top-20 inset-x-3 sm:left-auto sm:right-4 z-50 bg-[var(--tg-primary)] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 sm:max-w-md">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* Compact Platform Mode Switcher above device stand */}
-      <div className="px-1 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div className="flex items-center p-1 bg-white/90 border border-slate-200/80 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="px-0 sm:px-1 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex items-center p-1 bg-white/90 border border-slate-200/80 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setViewMode('web')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 viewMode === 'web'
                   ? 'bg-[var(--tg-primary)] text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              <Monitor className="w-3.5 h-3.5" />
+              <Monitor className="w-3.5 h-3.5 shrink-0" />
               <span>Admin Website</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('mobile')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 viewMode === 'mobile'
                   ? 'bg-[var(--tg-primary)] text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              <Smartphone className="w-3.5 h-3.5" />
+              <Smartphone className="w-3.5 h-3.5 shrink-0" />
               <span>Super Admin App</span>
             </button>
           </div>
@@ -1650,8 +1652,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <div className="w-full min-w-0 min-h-full flex flex-col justify-between space-y-5">
             <div className="space-y-5 min-w-0">
               {/* Clean Super Admin Top Header — Menu button opens slide-out side drawer */}
-              <header className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-4 py-2 min-h-[72px] flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <header className="bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-xl px-3 sm:px-4 py-2 min-h-[64px] sm:min-h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(true)}
@@ -1663,11 +1665,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSection('Overview')}
-                    className="flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                    className="flex items-center gap-2 sm:gap-2.5 text-left min-w-0 cursor-pointer"
                   >
                     <AppLogo size="sm" />
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-extrabold tracking-tight text-[var(--tg-primary)] truncate leading-tight">
+                      <p className="font-display text-xs sm:text-sm font-extrabold tracking-tight text-[var(--tg-primary)] truncate leading-tight">
                         {settings.companyName} · Super Admin
                       </p>
                       <p className="text-[11px] font-medium text-[#64748B] truncate leading-tight mt-0.5">
@@ -1677,11 +1679,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="h-9 px-3 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="hidden sm:inline-flex h-9 px-3 rounded-lg items-center text-xs font-semibold text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Sign Out
                   </button>
@@ -1694,13 +1696,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           ? openAddVehicle()
                           : openAddDriver()
                     }
-                    className="h-9 px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-9 px-2.5 sm:px-4 rounded-lg bg-[var(--tg-accent)] hover:bg-[var(--tg-accent-hover)] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
-                    {section === 'Customers'
-                      ? '+ Add Customer'
-                      : section === 'Fleet'
-                        ? '+ Add Vehicle'
-                        : '+ Register Driver'}
+                    <span className="sm:hidden">
+                      {section === 'Customers'
+                        ? '+ User'
+                        : section === 'Fleet'
+                          ? '+ Car'
+                          : '+ Driver'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {section === 'Customers'
+                        ? '+ Add Customer'
+                        : section === 'Fleet'
+                          ? '+ Add Vehicle'
+                          : '+ Register Driver'}
+                    </span>
                   </button>
                 </div>
               </header>
@@ -2625,7 +2636,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
                 <label className="text-xs font-semibold text-[#475569] block mb-1">Year</label>
                 <input
@@ -2873,7 +2884,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="text-xs font-semibold text-[#475569] block mb-1">
                   Driving License *
@@ -2914,7 +2925,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="text-xs font-semibold text-[#475569] block mb-1">
                   Bank Account *
@@ -2952,7 +2963,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="text-xs font-semibold text-[#475569] block mb-1">
                   Assigned Vehicle

@@ -27,8 +27,10 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -38,6 +40,21 @@
       radial-gradient(at 100% 0%, rgba(20, 35, 60, 0.04) 0px, transparent 42%);
     background-attachment: fixed;
     color: #0F172A;
+    overflow-x: clip;
+    min-height: 100dvh;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      background-attachment: scroll;
+    }
   }
 
   h1, h2, h3, h4, .font-display {
@@ -79,6 +96,20 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Safe-area inset helpers for installed mobile PWAs and notched displays */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 /* Clean subtle scrollbars inside device frames & tables */
